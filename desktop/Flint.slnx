@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="Flint.App/Flint.App.csproj" />
+  <Project Path="Flint.Ipc/Flint.Ipc.csproj" />
 </Solution>

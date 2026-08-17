@@ -23,4 +23,8 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2526" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Flint.Ipc\Flint.Ipc.csproj" />
+  </ItemGroup>
+
 </Project>

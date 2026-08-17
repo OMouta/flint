@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Deliberately free of any WinUI reference. The UI depends on this; this depends on
+       nothing but the BCL, which keeps it testable without a desktop session. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Flint.Ipc</RootNamespace>
+  </PropertyGroup>
+
+</Project>

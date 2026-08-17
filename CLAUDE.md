@@ -36,6 +36,7 @@ The WinUI app builds unpackaged and self-contained to `desktop/Flint.App/bin/`. 
 crates/flint-core     background process: hotkey, index, discovery, launching
 crates/flint-proto    IPC wire contract + domain types shared with the UI
 desktop/Flint.App     palette window + configuration application
+desktop/Flint.Ipc     typed client for the core; BCL only, no WinUI dependency
 packages/sdk          @flint/sdk, the public extension authoring surface
 packages/cli          flint CLI: create / dev / build / publish
 .plan/                spec, task list, layout rationale (untracked, local only)
