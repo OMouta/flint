@@ -3,6 +3,7 @@
 //! Everything here is serialized across a process boundary, so it must stay free of
 //! Rust-specific representations (spec §10.2) and must not reach into core internals.
 
+pub mod hotkey;
 pub mod ipc;
 
 /// Version of the internal IPC protocol this build speaks.

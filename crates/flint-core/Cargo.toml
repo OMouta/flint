@@ -17,6 +17,7 @@ tokio = { version = "1.53.1", features = ["rt-multi-thread", "net", "io-util", "
 tracing = "0.1.44"
 tracing-appender = "0.2.5"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading"] }
 
 [lints]
 workspace = true
