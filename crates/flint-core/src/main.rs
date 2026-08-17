@@ -55,7 +55,7 @@ async fn run(paths: &AppPaths, database: Database) -> ExitCode {
     );
 
     // Subsystems are attached here as they land: the search index (T039) and discovery (T029).
-    let result = ipc::serve(ServerConfig::default(), async {
+    let result = ipc::serve(ServerConfig::from_env(), async {
         let reason = shutdown::wait_for_signal().await;
         info!(%reason, "shutdown requested");
     })

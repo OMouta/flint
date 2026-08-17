@@ -48,6 +48,26 @@ impl Default for ServerConfig {
     }
 }
 
+/// Overrides the pipe name, so an end-to-end test can run a real core without colliding with
+/// the one the developer has running.
+pub const PIPE_NAME_ENV: &str = "FLINT_PIPE_NAME";
+
+impl ServerConfig {
+    /// The default configuration, with [`PIPE_NAME_ENV`] applied if it is set.
+    #[must_use]
+    pub fn from_env() -> Self {
+        let mut config = Self::default();
+
+        if let Some(name) = std::env::var_os(PIPE_NAME_ENV)
+            && !name.is_empty()
+        {
+            config.pipe_name = name.to_string_lossy().into_owned();
+        }
+
+        config
+    }
+}
+
 /// Accepts clients until `shutdown` resolves.
 ///
 /// Returns [`IpcError::AlreadyRunning`] if another core owns the pipe, which the caller should
