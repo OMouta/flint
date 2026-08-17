@@ -6,3 +6,8 @@
 # .NET
 bin/
 obj/
+
+# TypeScript
+node_modules/
+dist/
+*.tsbuildinfo
