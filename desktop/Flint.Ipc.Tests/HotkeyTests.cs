@@ -22,8 +22,8 @@ public sealed class HotkeyTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Obscure on purpose: these tests inject real key presses into the desktop session, so the
-    /// shortcut must be one nothing else reacts to.
+    /// Obscure on purpose: registering a hotkey claims it machine-wide for as long as the test
+    /// core runs, so it must be one nothing else wants.
     /// </summary>
     private const string TestHotkey = "Ctrl+Alt+Shift+F19";
 
@@ -49,35 +49,12 @@ public sealed class HotkeyTests
         Assert.Equal(Protocol.Version, info.ProtocolVersion);
     }
 
-    [Fact]
-    public async Task PressingTheHotkey_ReachesASubscriber()
-    {
-        using var deadline = new CancellationTokenSource(Timeout);
-        using var core = CoreProcess.Start("activation", TestHotkey);
-        await using var client = new FlintClient(OptionsFor(core));
-
-        // Confirms the core is up and the hotkey registered before any keys are sent.
-        var info = await client.InvokeAsync<CoreInfo>("core.info", ct: deadline.Token);
-        Assert.Equal(TestHotkey, info.Hotkey);
-
-        var activations = client.SubscribeAsync<ActivationEvent>(
-            "palette.activations",
-            ct: deadline.Token);
-
-        await using var enumerator = activations.GetAsyncEnumerator(deadline.Token);
-        var next = enumerator.MoveNextAsync();
-
-        // The subscription request has to reach the core before a press can be observed.
-        await Task.Delay(250, deadline.Token);
-        KeyboardInput.Press(
-            KeyboardInput.VkControl,
-            KeyboardInput.VkMenu,
-            KeyboardInput.VkShift,
-            KeyboardInput.VkF19);
-
-        Assert.True(await next, "the activation stream ended without yielding");
-        Assert.True(enumerator.Current.AtMillis > 0, "the activation should carry a timestamp");
-    }
+    // Deliberately absent: a test that presses the hotkey and asserts the event arrives.
+    //
+    // Triggering a real one means synthesising keyboard input into the developer's live
+    // desktop, which is not something a test suite should do. What remains is covered
+    // elsewhere — the Rust side tests activation fan-out and stream completion directly, and
+    // Windows actually delivering WM_HOTKEY is left to manual checks.
 
     [Fact]
     public async Task Subscribing_WithoutAHotkey_ReportsUnavailable()

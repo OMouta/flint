@@ -2,9 +2,10 @@
 <Window
     x:Class="Flint.App.Palette.PaletteWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Flint.App.Palette">
 
-    <Grid x:Name="Root" Padding="0">
+    <Grid x:Name="Root">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -31,7 +32,92 @@
             Background="{ThemeResource CardStrokeColorDefaultBrush}"
             Visibility="Collapsed" />
 
-        <Grid x:Name="ResultsArea" Grid.Row="1" />
+        <!-- ItemsStackPanel virtualizes, which is what keeps a large library scrolling
+             smoothly (spec §15.5). SelectionMode Single: the palette has one focus point. -->
+        <ListView
+            x:Name="Results"
+            Grid.Row="1"
+            Margin="0,0,0,8"
+            Padding="8,0"
+            SelectionMode="Single"
+            IsItemClickEnabled="True"
+            ScrollViewer.HorizontalScrollMode="Disabled"
+            ScrollViewer.IsHorizontalRailEnabled="False"
+            Visibility="Collapsed">
+
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="Margin" Value="0,1" />
+                    <Setter Property="Padding" Value="8,0" />
+                    <Setter Property="MinHeight" Value="48" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                </Style>
+            </ListView.ItemContainerStyle>
+
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="local:PaletteResult">
+                    <Grid ColumnSpacing="12" Height="48">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Stands in for artwork so text never waits on an icon (spec §15.5). -->
+                        <Border
+                            Grid.Column="0"
+                            Width="32"
+                            Height="32"
+                            CornerRadius="6"
+                            Background="{ThemeResource AccentFillColorTertiaryBrush}">
+                            <TextBlock
+                                Text="{x:Bind Initial}"
+                                FontSize="14"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock
+                                Text="{x:Bind Title}"
+                                FontSize="14"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Text="{x:Bind Subtitle}"
+                                FontSize="12"
+                                Opacity="0.6"
+                                TextTrimming="CharacterEllipsis"
+                                Visibility="{x:Bind SubtitleVisibility}" />
+                        </StackPanel>
+
+                        <TextBlock
+                            Grid.Column="2"
+                            Text="{x:Bind Source}"
+                            FontSize="12"
+                            Opacity="0.5"
+                            VerticalAlignment="Center"
+                            Visibility="{x:Bind SourceVisibility}" />
+
+                        <TextBlock
+                            Grid.Column="3"
+                            Text="{x:Bind ActionHint}"
+                            FontSize="12"
+                            Opacity="0.5"
+                            VerticalAlignment="Center"
+                            Visibility="{x:Bind ActionHintVisibility}" />
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <TextBlock
+            x:Name="EmptyState"
+            Grid.Row="1"
+            Margin="24,12,24,20"
+            Opacity="0.6"
+            FontSize="13"
+            Visibility="Collapsed" />
     </Grid>
 
 </Window>

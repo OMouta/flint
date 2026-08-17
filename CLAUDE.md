@@ -39,17 +39,12 @@ desktop/Flint.App     palette window + configuration application
 desktop/Flint.Ipc     typed client for the core; BCL only, no WinUI dependency
 packages/sdk          @flint/sdk, the public extension authoring surface
 packages/cli          flint CLI: create / dev / build / publish
-.plan/                spec, task list, layout rationale (untracked, local only)
 ```
-
-`.plan/spec.md` is the product specification and `.plan/tasks.md` is the ordered task list. Both
-are gitignored, so they exist only in a local working copy. When they are present, work the
-lowest-numbered unchecked task and keep changes traceable to a spec section.
 
 ## Hard constraints
 
-These come from spec §35 and hold regardless of which libraries get swapped later. Breaking one
-is a design error, not a tradeoff:
+These hold regardless of which libraries get swapped later. Breaking one is a design error, not
+a tradeoff:
 
 1. The command palette must not require an embedded Chromium renderer.
 2. The palette hot path must not initialize the application from scratch — the window is
@@ -76,5 +71,7 @@ is a design error, not a tradeoff:
   suppressing, unless the warning targets generated code.
 - `unwrap`/`expect` are lint-warned in Rust on purpose: the core calls a lot of Windows API
   surface where those hide real failure modes.
-- Performance targets in spec §15 are acceptance criteria, not aspirations — palette visible
-  under 100 ms, local search under 10 ms, negligible idle CPU.
+- Performance targets are acceptance criteria, not aspirations — palette visible under 100 ms,
+  local search under 10 ms, negligible idle CPU.
+- Do not verify by synthesising keyboard or mouse input. It hijacks the developer's machine.
+  Test the pieces directly and leave hotkey delivery to manual checks.
