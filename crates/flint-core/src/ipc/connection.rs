@@ -17,7 +17,8 @@ use tokio::task::AbortHandle;
 use tracing::{debug, info, warn};
 
 use super::frame::{read_frame, write_frame};
-use super::methods;
+use super::methods::{self, MethodOutcome};
+use crate::context::CoreContext;
 
 /// Queued outbound messages. Bounded so a client that stops reading applies backpressure
 /// instead of growing the core's memory without limit.
@@ -35,6 +36,7 @@ type InFlight = Arc<Mutex<HashMap<RequestId, AbortHandle>>>;
 pub async fn serve_connection<S>(
     stream: S,
     core_version: String,
+    context: Arc<CoreContext>,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
 ) where
     S: AsyncRead + AsyncWrite + Send + 'static,
@@ -112,17 +114,38 @@ pub async fn serve_connection<S>(
             ClientMessage::Request { id, method, params } => {
                 let outbound = outbound.clone();
                 let in_flight_for_task = Arc::clone(&in_flight);
+                let context = Arc::clone(&context);
 
                 let task = tokio::spawn(async move {
-                    let message = match methods::dispatch(&method, params).await {
-                        Ok(result) => ServerMessage::Response { id, result },
-                        Err(error) => ServerMessage::Error { id, error },
-                    };
+                    match methods::dispatch(&context, &method, params).await {
+                        Ok(MethodOutcome::Value(result)) => {
+                            // Dropping the entry before sending keeps a late Cancel from
+                            // aborting work that has already produced its answer.
+                            remove_in_flight(&in_flight_for_task, id);
+                            let _ = outbound.send(ServerMessage::Response { id, result }).await;
+                        }
 
-                    // Dropping the entry before sending keeps a late Cancel from aborting a
-                    // task that has already produced its answer.
-                    remove_in_flight(&in_flight_for_task, id);
-                    let _ = outbound.send(message).await;
+                        Ok(MethodOutcome::Stream(mut events)) => {
+                            while let Some(payload) = events.recv().await {
+                                if outbound
+                                    .send(ServerMessage::Event { id, payload })
+                                    .await
+                                    .is_err()
+                                {
+                                    // The connection is gone; no point finishing the stream.
+                                    break;
+                                }
+                            }
+
+                            remove_in_flight(&in_flight_for_task, id);
+                            let _ = outbound.send(ServerMessage::Completed { id }).await;
+                        }
+
+                        Err(error) => {
+                            remove_in_flight(&in_flight_for_task, id);
+                            let _ = outbound.send(ServerMessage::Error { id, error }).await;
+                        }
+                    }
                 });
 
                 if let Ok(mut map) = in_flight.lock() {

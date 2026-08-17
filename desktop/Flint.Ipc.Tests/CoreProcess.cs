@@ -16,22 +16,30 @@ internal sealed class CoreProcess : IDisposable
     private readonly string _dataDir;
     private Process? _process;
 
-    private CoreProcess(string pipeName, string dataDir)
+    private CoreProcess(string pipeName, string dataDir, string? hotkey)
     {
         PipeName = pipeName;
         _dataDir = dataDir;
+        Hotkey = hotkey;
     }
 
     /// <summary>Bare pipe name, as <see cref="FlintClientOptions.PipeName"/> wants it.</summary>
     public string PipeName { get; }
 
-    public static CoreProcess Start(string label)
+    /// <summary>Shortcut the core registers, or null for its default.</summary>
+    public string? Hotkey { get; }
+
+    /// <param name="hotkey">
+    /// Overrides the palette shortcut. Tests that inject key presses pass something obscure so
+    /// they do not disturb the desktop they run on.
+    /// </param>
+    public static CoreProcess Start(string label, string? hotkey = null)
     {
         var unique = $"flint-test-{Environment.ProcessId}-{label}-{Guid.NewGuid():N}";
         var dataDir = Path.Combine(Path.GetTempPath(), unique);
         Directory.CreateDirectory(dataDir);
 
-        var core = new CoreProcess(unique, dataDir);
+        var core = new CoreProcess(unique, dataDir, hotkey);
         core.Launch();
         return core;
     }
@@ -52,6 +60,11 @@ internal sealed class CoreProcess : IDisposable
         info.Environment["FLINT_DATA_DIR"] = _dataDir;
         // Without this the test would fight the developer's own running core for the pipe.
         info.Environment["FLINT_PIPE_NAME"] = $@"\\.\pipe\{PipeName}";
+
+        if (Hotkey is not null)
+        {
+            info.Environment["FLINT_HOTKEY"] = Hotkey;
+        }
 
         _process = Process.Start(info)
             ?? throw new InvalidOperationException($"could not start {exe}");

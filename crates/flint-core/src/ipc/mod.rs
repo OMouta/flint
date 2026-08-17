@@ -11,11 +11,15 @@ mod methods;
 
 use std::future::Future;
 use std::io;
+use std::sync::Arc;
 
 use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
 use tracing::{debug, error, info};
 
+use crate::context::CoreContext;
+
 pub use frame::{FrameError, read_frame, write_frame};
+pub use methods::MethodOutcome;
 
 #[derive(Debug, thiserror::Error)]
 pub enum IpcError {
@@ -74,6 +78,7 @@ impl ServerConfig {
 /// treat as "hand over to the running instance and exit", not as a crash.
 pub async fn serve(
     config: ServerConfig,
+    context: Arc<CoreContext>,
     shutdown: impl Future<Output = ()>,
 ) -> Result<(), IpcError> {
     let mut listener = create(&config.pipe_name, true)?;
@@ -118,6 +123,7 @@ pub async fn serve(
                 connections.spawn(connection::serve_connection(
                     connected,
                     core_version,
+                    Arc::clone(&context),
                     close_rx.clone(),
                 ));
             }
@@ -197,6 +203,12 @@ mod tests {
         }
     }
 
+    /// A context with no subsystems. Transport tests do not need any, and registering a real
+    /// hotkey per test would make them fight over a machine-wide resource.
+    fn test_context() -> Arc<CoreContext> {
+        Arc::new(CoreContext::default())
+    }
+
     /// Drives the client side of a connection: handshake, then request/response.
     struct TestClient {
         stream: tokio::net::windows::named_pipe::NamedPipeClient,
@@ -250,7 +262,7 @@ mod tests {
     async fn a_client_can_handshake_and_call_ping() {
         let pipe = unique_pipe("ping");
         let (stop_tx, stop_rx) = oneshot::channel();
-        let server = tokio::spawn(serve(config(&pipe), async {
+        let server = tokio::spawn(serve(config(&pipe), test_context(), async {
             let _ = stop_rx.await;
         }));
 
@@ -277,7 +289,7 @@ mod tests {
     async fn an_unknown_method_returns_a_structured_error() {
         let pipe = unique_pipe("unknown");
         let (stop_tx, stop_rx) = oneshot::channel();
-        let server = tokio::spawn(serve(config(&pipe), async {
+        let server = tokio::spawn(serve(config(&pipe), test_context(), async {
             let _ = stop_rx.await;
         }));
 
@@ -303,14 +315,14 @@ mod tests {
     async fn a_second_core_cannot_take_the_pipe() {
         let pipe = unique_pipe("single");
         let (stop_tx, stop_rx) = oneshot::channel();
-        let first = tokio::spawn(serve(config(&pipe), async {
+        let first = tokio::spawn(serve(config(&pipe), test_context(), async {
             let _ = stop_rx.await;
         }));
 
         // Wait until the first server owns the name.
         TestClient::connect(&pipe).await;
 
-        let second = serve(config(&pipe), std::future::pending()).await;
+        let second = serve(config(&pipe), test_context(), std::future::pending()).await;
         assert!(matches!(second, Err(IpcError::AlreadyRunning)));
 
         let _ = stop_tx.send(());
@@ -321,7 +333,7 @@ mod tests {
     async fn a_client_from_the_future_is_rejected_with_the_supported_range() {
         let pipe = unique_pipe("future");
         let (stop_tx, stop_rx) = oneshot::channel();
-        let server = tokio::spawn(serve(config(&pipe), async {
+        let server = tokio::spawn(serve(config(&pipe), test_context(), async {
             let _ = stop_rx.await;
         }));
 
@@ -354,7 +366,7 @@ mod tests {
     async fn a_rejected_client_gets_no_further_service() {
         let pipe = unique_pipe("rejected");
         let (stop_tx, stop_rx) = oneshot::channel();
-        let server = tokio::spawn(serve(config(&pipe), async {
+        let server = tokio::spawn(serve(config(&pipe), test_context(), async {
             let _ = stop_rx.await;
         }));
 
@@ -380,7 +392,7 @@ mod tests {
     async fn an_accepted_client_is_told_the_negotiated_version() {
         let pipe = unique_pipe("negotiated");
         let (stop_tx, stop_rx) = oneshot::channel();
-        let server = tokio::spawn(serve(config(&pipe), async {
+        let server = tokio::spawn(serve(config(&pipe), test_context(), async {
             let _ = stop_rx.await;
         }));
 
@@ -411,7 +423,7 @@ mod tests {
         let pipe = unique_pipe("release");
 
         let (stop_tx, stop_rx) = oneshot::channel();
-        let server = tokio::spawn(serve(config(&pipe), async {
+        let server = tokio::spawn(serve(config(&pipe), test_context(), async {
             let _ = stop_rx.await;
         }));
 
@@ -448,7 +460,7 @@ mod tests {
     async fn a_garbled_handshake_is_rejected() {
         let pipe = unique_pipe("garbled");
         let (stop_tx, stop_rx) = oneshot::channel();
-        let server = tokio::spawn(serve(config(&pipe), async {
+        let server = tokio::spawn(serve(config(&pipe), test_context(), async {
             let _ = stop_rx.await;
         }));
 
@@ -466,7 +478,7 @@ mod tests {
     async fn several_clients_are_served_at_once() {
         let pipe = unique_pipe("concurrent");
         let (stop_tx, stop_rx) = oneshot::channel();
-        let server = tokio::spawn(serve(config(&pipe), async {
+        let server = tokio::spawn(serve(config(&pipe), test_context(), async {
             let _ = stop_rx.await;
         }));
 

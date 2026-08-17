@@ -1,0 +1,42 @@
+//! Shared state that IPC methods operate on.
+//!
+//! Method handlers get this instead of reaching for globals, so what a method can touch is
+//! visible in its signature. Subsystems are added here as they land.
+
+use flint_proto::hotkey::Hotkey;
+use tokio::sync::broadcast;
+
+use crate::hotkey::{Activation, HotkeyRegistration};
+
+/// Everything the core exposes to its clients.
+#[derive(Debug, Default)]
+pub struct CoreContext {
+    /// `None` when registration failed. The palette then has no global shortcut, but every
+    /// other feature still works (spec §32).
+    hotkey: Option<HotkeyRegistration>,
+}
+
+impl CoreContext {
+    #[must_use]
+    pub fn new(hotkey: Option<HotkeyRegistration>) -> Self {
+        Self { hotkey }
+    }
+
+    /// The registered shortcut, or `None` if there is not one.
+    #[must_use]
+    pub fn hotkey(&self) -> Option<Hotkey> {
+        self.hotkey.as_ref().map(HotkeyRegistration::hotkey)
+    }
+
+    /// Subscribes to hotkey presses, or `None` if no hotkey is registered.
+    #[must_use]
+    pub fn subscribe_activations(&self) -> Option<broadcast::Receiver<Activation>> {
+        self.hotkey.as_ref().map(HotkeyRegistration::subscribe)
+    }
+
+    /// The publishing side, for tests that need to stand in for a real key press.
+    #[cfg(test)]
+    pub(crate) fn activations_sender(&self) -> Option<&broadcast::Sender<Activation>> {
+        self.hotkey.as_ref().map(HotkeyRegistration::sender)
+    }
+}

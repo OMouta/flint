@@ -113,6 +113,12 @@ impl HotkeyRegistration {
     pub fn hotkey(&self) -> Hotkey {
         self.hotkey
     }
+
+    /// The publishing side, so tests can stand in for a real key press.
+    #[cfg(test)]
+    pub(crate) fn sender(&self) -> &broadcast::Sender<Activation> {
+        &self.activations
+    }
 }
 
 impl Drop for HotkeyRegistration {
