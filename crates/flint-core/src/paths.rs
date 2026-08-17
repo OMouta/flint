@@ -7,8 +7,7 @@ use std::env;
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// Overrides the root directory. Set by tests and by `--data-dir` so a test run or a portable
-/// install never touches the real profile.
+/// Overrides the root directory, so a test run never touches the real user profile.
 pub const DATA_DIR_ENV: &str = "FLINT_DATA_DIR";
 
 #[derive(Debug, thiserror::Error)]
