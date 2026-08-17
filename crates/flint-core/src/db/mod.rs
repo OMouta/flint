@@ -200,4 +200,126 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    fn insert_item(conn: &Connection, stable_id: &str) -> i64 {
+        conn.execute(
+            "INSERT INTO library_items
+                 (stable_id, source, kind, display_name, launch_target, discovered_at, last_seen_at)
+             VALUES (?1, 'manual', 'game', 'Example', 'C:\\example.exe', 0, 0)",
+            [stable_id],
+        )
+        .expect("insert should succeed");
+
+        conn.last_insert_rowid()
+    }
+
+    #[test]
+    fn the_initial_schema_creates_every_table() {
+        let db = Database::open_in_memory().expect("database should open");
+        let conn = db.connection();
+
+        let mut statement = conn
+            .prepare(
+                "SELECT name FROM sqlite_master
+                 WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+                 ORDER BY name",
+            )
+            .expect("query should prepare");
+
+        let tables: Vec<String> = statement
+            .query_map([], |row| row.get(0))
+            .expect("query should run")
+            .collect::<rusqlite::Result<_>>()
+            .expect("rows should read");
+
+        assert_eq!(
+            tables,
+            [
+                "aliases",
+                "library_item_overrides",
+                "library_items",
+                "settings",
+                "usage_events",
+            ]
+        );
+    }
+
+    #[test]
+    fn deleting_a_library_item_removes_its_dependent_rows() {
+        let db = Database::open_in_memory().expect("database should open");
+        let conn = db.connection();
+        let id = insert_item(conn, "manual:example");
+
+        conn.execute(
+            "INSERT INTO library_item_overrides (library_item_id, favorite, updated_at)
+             VALUES (?1, 1, 0)",
+            [id],
+        )
+        .expect("override should insert");
+        conn.execute(
+            "INSERT INTO aliases (library_item_id, alias, created_at) VALUES (?1, 'ex', 0)",
+            [id],
+        )
+        .expect("alias should insert");
+        conn.execute(
+            "INSERT INTO usage_events (library_item_id, launched_at) VALUES (?1, 0)",
+            [id],
+        )
+        .expect("usage event should insert");
+
+        conn.execute("DELETE FROM library_items WHERE id = ?1", [id])
+            .expect("delete should succeed");
+
+        for table in ["library_item_overrides", "aliases", "usage_events"] {
+            let remaining: i64 = conn
+                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+                    row.get(0)
+                })
+                .expect("count should read");
+            assert_eq!(
+                remaining, 0,
+                "{table} kept a row after its item was deleted"
+            );
+        }
+    }
+
+    #[test]
+    fn aliases_are_unique_regardless_of_case() {
+        let db = Database::open_in_memory().expect("database should open");
+        let conn = db.connection();
+        let id = insert_item(conn, "manual:valorant");
+
+        conn.execute(
+            "INSERT INTO aliases (library_item_id, alias, created_at) VALUES (?1, 'valo', 0)",
+            [id],
+        )
+        .expect("first alias should insert");
+
+        let duplicate = conn.execute(
+            "INSERT INTO aliases (library_item_id, alias, created_at) VALUES (?1, 'VALO', 0)",
+            [id],
+        );
+
+        assert!(
+            duplicate.is_err(),
+            "'VALO' should collide with the existing 'valo'"
+        );
+    }
+
+    #[test]
+    fn an_unknown_item_kind_is_rejected() {
+        let db = Database::open_in_memory().expect("database should open");
+
+        let result = db.connection().execute(
+            "INSERT INTO library_items
+                 (stable_id, source, kind, display_name, launch_target, discovered_at, last_seen_at)
+             VALUES ('manual:odd', 'manual', 'spaceship', 'Odd', 'C:\\odd.exe', 0, 0)",
+            [],
+        );
+
+        assert!(
+            result.is_err(),
+            "the kind CHECK constraint should reject it"
+        );
+    }
 }

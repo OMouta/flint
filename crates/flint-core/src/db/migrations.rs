@@ -22,7 +22,11 @@ pub struct Migration {
 }
 
 /// Every migration, in order. Append only.
-pub const MIGRATIONS: &[Migration] = &[];
+pub const MIGRATIONS: &[Migration] = &[Migration {
+    version: 1,
+    name: "initial_schema",
+    sql: include_str!("migrations/0001_initial_schema.sql"),
+}];
 
 /// Reads the schema version recorded in the database.
 pub fn schema_version(conn: &Connection) -> Result<i64, DbError> {
