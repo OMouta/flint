@@ -3,6 +3,7 @@
 //! The binary in `main.rs` is a thin entry point over this library so the pieces stay
 //! independently testable.
 
+pub mod db;
 pub mod logging;
 pub mod paths;
 pub mod shutdown;
