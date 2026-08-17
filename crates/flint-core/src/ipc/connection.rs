@@ -194,10 +194,40 @@ where
         }
     };
 
-    // Version negotiation lands in T016; for now every version is accepted so the transport
-    // can be exercised end to end.
+    let Some(negotiated) = flint_proto::negotiate_protocol_version(hello.protocol_version) else {
+        warn!(
+            client = %hello.client_name,
+            client_protocol = hello.protocol_version,
+            supported_min = flint_proto::MIN_PROTOCOL_VERSION,
+            supported_max = PROTOCOL_VERSION,
+            "rejecting a client speaking an unsupported protocol"
+        );
+
+        // The range travels with the error so the UI can tell the user which side is stale
+        // instead of showing a generic connection failure.
+        let rejection = ServerHello::Rejected {
+            error: ProtocolError::new(
+                ErrorCode::UnsupportedProtocolVersion,
+                format!(
+                    "client protocol v{} is not supported; this core speaks v{} to v{}",
+                    hello.protocol_version,
+                    flint_proto::MIN_PROTOCOL_VERSION,
+                    PROTOCOL_VERSION
+                ),
+            )
+            .with_detail(serde_json::json!({
+                "supported_min": flint_proto::MIN_PROTOCOL_VERSION,
+                "supported_max": PROTOCOL_VERSION,
+            })),
+        };
+        send(writer, &rejection).await?;
+        return Ok(None);
+    };
+
+    // Reports the negotiated version, not the core's own, so the client knows which shape to
+    // speak when the two differ.
     let accepted = ServerHello::Accepted {
-        protocol_version: PROTOCOL_VERSION,
+        protocol_version: negotiated,
         core_version: core_version.to_owned(),
     };
     send(writer, &accepted).await?;

@@ -297,6 +297,89 @@ mod tests {
         first.await.expect("server task").expect("server result");
     }
 
+    #[tokio::test]
+    async fn a_client_from_the_future_is_rejected_with_the_supported_range() {
+        let pipe = unique_pipe("future");
+        let (stop_tx, stop_rx) = oneshot::channel();
+        let server = tokio::spawn(serve(config(&pipe), async {
+            let _ = stop_rx.await;
+        }));
+
+        let mut client = TestClient::connect(&pipe).await;
+        let hello = client.hello(PROTOCOL_VERSION + 1).await;
+
+        match hello {
+            ServerHello::Rejected { error } => {
+                assert_eq!(
+                    error.code,
+                    flint_proto::ipc::ErrorCode::UnsupportedProtocolVersion
+                );
+                let detail = error
+                    .detail
+                    .expect("the supported range should be attached");
+                assert_eq!(detail["supported_max"], json!(PROTOCOL_VERSION));
+                assert_eq!(
+                    detail["supported_min"],
+                    json!(flint_proto::MIN_PROTOCOL_VERSION)
+                );
+            }
+            other => panic!("expected a rejection, got {other:?}"),
+        }
+
+        let _ = stop_tx.send(());
+        server.await.expect("server task").expect("server result");
+    }
+
+    #[tokio::test]
+    async fn a_rejected_client_gets_no_further_service() {
+        let pipe = unique_pipe("rejected");
+        let (stop_tx, stop_rx) = oneshot::channel();
+        let server = tokio::spawn(serve(config(&pipe), async {
+            let _ = stop_rx.await;
+        }));
+
+        let mut client = TestClient::connect(&pipe).await;
+        assert!(matches!(
+            client.hello(PROTOCOL_VERSION + 1).await,
+            ServerHello::Rejected { .. }
+        ));
+
+        // The core hangs up on a client it refused rather than leaving it half-connected, so
+        // the next read is end-of-stream.
+        let next: Option<ServerMessage> = client.recv().await;
+        assert!(
+            next.is_none(),
+            "the core should close the connection after rejecting it"
+        );
+
+        let _ = stop_tx.send(());
+        server.await.expect("server task").expect("server result");
+    }
+
+    #[tokio::test]
+    async fn an_accepted_client_is_told_the_negotiated_version() {
+        let pipe = unique_pipe("negotiated");
+        let (stop_tx, stop_rx) = oneshot::channel();
+        let server = tokio::spawn(serve(config(&pipe), async {
+            let _ = stop_rx.await;
+        }));
+
+        let mut client = TestClient::connect(&pipe).await;
+        match client.hello(PROTOCOL_VERSION).await {
+            ServerHello::Accepted {
+                protocol_version,
+                core_version,
+            } => {
+                assert_eq!(protocol_version, PROTOCOL_VERSION);
+                assert_eq!(core_version, "test");
+            }
+            other => panic!("expected acceptance, got {other:?}"),
+        }
+
+        let _ = stop_tx.send(());
+        server.await.expect("server task").expect("server result");
+    }
+
     /// A stopped core must give the name back, otherwise a restart could never bind.
     ///
     /// Reclaim is polled rather than asserted immediately: tokio closes the handle when its IO

@@ -116,6 +116,14 @@ impl ProtocolError {
             detail: None,
         }
     }
+
+    /// Attaches machine-readable context, for cases where the client can act on specifics
+    /// rather than just show the message.
+    #[must_use]
+    pub fn with_detail(mut self, detail: Value) -> Self {
+        self.detail = Some(detail);
+        self
+    }
 }
 
 /// Machine-readable failure categories.
