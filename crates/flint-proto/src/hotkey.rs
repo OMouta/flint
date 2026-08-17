@@ -1,10 +1,10 @@
 //! Hotkey description.
 //!
 //! Lives in the wire contract because the configuration UI edits it, the core registers it, and
-//! settings persist it — all three need the same notion of what `Alt+Space` means (spec §18).
+//! settings persist it — all three need the same notion of what `Ctrl+Space` means (spec §18).
 //!
 //! The text form is what a user sees and what settings store: modifiers then key, joined by
-//! `+`, e.g. `Alt+Space`, `Ctrl+Shift+P`, `Win+F12`.
+//! `+`, e.g. `Ctrl+Space`, `Ctrl+Shift+P`, `Win+F12`.
 
 use std::fmt;
 use std::str::FromStr;
@@ -37,12 +37,15 @@ pub struct Hotkey {
 }
 
 impl Hotkey {
-    /// `Alt+Space`, matching the convention most command palettes use.
+    /// `Ctrl+Space`.
+    ///
+    /// Not `Alt+Space`: Raycast for Windows already uses that, and Flint should not fight a
+    /// launcher the user may already have installed.
     #[must_use]
     pub fn default_palette() -> Self {
         Self {
             modifiers: Modifiers {
-                alt: true,
+                ctrl: true,
                 ..Modifiers::default()
             },
             key: VK_SPACE,
@@ -240,7 +243,7 @@ mod tests {
 
     #[test]
     fn parses_the_default_palette_hotkey() {
-        let parsed: Hotkey = "Alt+Space".parse().expect("should parse");
+        let parsed: Hotkey = "Ctrl+Space".parse().expect("should parse");
         assert_eq!(parsed, Hotkey::default_palette());
     }
 
@@ -265,7 +268,7 @@ mod tests {
     #[test]
     fn round_trips_through_text() {
         for text in [
-            "Alt+Space",
+            "Ctrl+Space",
             "Ctrl+Shift+P",
             "Win+F12",
             "Ctrl+Alt+Delete",
