@@ -1,0 +1,10 @@
+[package]
+name = "flint-proto"
+description = "Wire contract and domain types shared between the Flint core and the native UI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
