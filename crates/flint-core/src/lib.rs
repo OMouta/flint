@@ -5,6 +5,7 @@
 
 pub mod context;
 pub mod db;
+pub mod foreground;
 pub mod hotkey;
 pub mod ipc;
 pub mod logging;

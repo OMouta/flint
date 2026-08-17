@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Flint.App.Palette.PaletteWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid x:Name="Root" Padding="0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- One tall input, no chrome. The palette's whole default state is a search field
+             and ranked results (spec §19.1), so nothing else earns a place here. -->
+        <TextBox
+            x:Name="SearchBox"
+            Grid.Row="0"
+            Margin="16,14,16,10"
+            FontSize="20"
+            BorderThickness="0"
+            Background="Transparent"
+            PlaceholderText="Search games, apps, and commands"
+            TabIndex="0" />
+
+        <Border
+            x:Name="ResultsSeparator"
+            Grid.Row="0"
+            VerticalAlignment="Bottom"
+            Height="1"
+            Margin="12,0"
+            Background="{ThemeResource CardStrokeColorDefaultBrush}"
+            Visibility="Collapsed" />
+
+        <Grid x:Name="ResultsArea" Grid.Row="1" />
+    </Grid>
+
+</Window>

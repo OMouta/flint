@@ -32,7 +32,7 @@ pub async fn dispatch(
     match method {
         "ping" => Ok(MethodOutcome::Value(ping(params))),
         "core.info" => Ok(MethodOutcome::Value(core_info(ctx))),
-        "palette.activations" => palette_activations(ctx),
+        "palette.activations" => palette_activations(ctx, params),
         _ => Err(ProtocolError::new(
             ErrorCode::UnknownMethod,
             format!("no such method: {method}"),
@@ -58,7 +58,7 @@ fn core_info(ctx: &CoreContext) -> Value {
 ///
 /// This is how the palette learns it should appear: the core owns the shortcut, the UI owns the
 /// window, and this subscription is the seam between them (spec §9.3, §9.4).
-fn palette_activations(ctx: &CoreContext) -> Result<MethodOutcome, ProtocolError> {
+fn palette_activations(ctx: &CoreContext, params: Value) -> Result<MethodOutcome, ProtocolError> {
     let mut activations = ctx.subscribe_activations().ok_or_else(|| {
         ProtocolError::new(
             ErrorCode::Unavailable,
@@ -66,12 +66,26 @@ fn palette_activations(ctx: &CoreContext) -> Result<MethodOutcome, ProtocolError
         )
     })?;
 
+    // Optional: a subscriber that does not own a window has no use for foreground rights.
+    let subscriber_pid = params
+        .get("process_id")
+        .and_then(Value::as_u64)
+        .and_then(|pid| u32::try_from(pid).ok());
+
     let (sender, receiver) = mpsc::channel(EVENT_BUFFER);
 
     tokio::spawn(async move {
         loop {
             match activations.recv().await {
                 Ok(activation) => {
+                    // Windows only lets the process that owns the foreground, or one it has
+                    // granted permission, raise a window. The key press arrives here, not in
+                    // the UI, so without this handoff the palette would appear behind whatever
+                    // the user was using (spec §20).
+                    if let Some(pid) = subscriber_pid {
+                        crate::foreground::grant_to(pid);
+                    }
+
                     let event = json!({ "at_millis": activation.at_millis });
                     if sender.send(event).await.is_err() {
                         // The subscriber went away.

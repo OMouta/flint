@@ -21,6 +21,15 @@ public enum ConnectionState
 /// <summary>Tuning for <see cref="FlintClient"/>.</summary>
 public sealed record FlintClientOptions
 {
+    /// <summary>
+    /// Points the client at a different core, matching the core's own override.
+    /// </summary>
+    /// <remarks>
+    /// Both halves read the same variable so a test, or a second development instance, can run
+    /// a complete Flint without touching the one already running.
+    /// </remarks>
+    public const string PipeNameEnvironmentVariable = "FLINT_PIPE_NAME";
+
     public string PipeName { get; init; } = Protocol.PipeName;
     public string ClientName { get; init; } = "flint-ui";
     public string ClientVersion { get; init; } = "0.1.0";
@@ -32,6 +41,25 @@ public sealed record FlintClientOptions
 
     /// <summary>How long a call waits for a live connection before giving up.</summary>
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>Defaults, with <see cref="PipeNameEnvironmentVariable"/> applied if set.</summary>
+    public static FlintClientOptions FromEnvironment()
+    {
+        var configured = Environment.GetEnvironmentVariable(PipeNameEnvironmentVariable);
+        if (string.IsNullOrEmpty(configured))
+        {
+            return new FlintClientOptions();
+        }
+
+        // The core is configured with the full path; .NET wants just the name. Accepting both
+        // keeps one variable meaning one thing on either side.
+        const string prefix = @"\\.\pipe\";
+        var name = configured.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            ? configured[prefix.Length..]
+            : configured;
+
+        return new FlintClientOptions { PipeName = name };
+    }
 }
 
 /// <summary>
