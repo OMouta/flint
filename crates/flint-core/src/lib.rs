@@ -1,0 +1,6 @@
+//! Flint core: system behavior and product state.
+//!
+//! The binary in `main.rs` is a thin entry point over this library so the pieces stay
+//! independently testable.
+
+pub mod paths;
