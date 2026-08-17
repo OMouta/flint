@@ -9,3 +9,6 @@ publish.workspace = true
 
 [dependencies]
 flint-proto.workspace = true
+
+[lints]
+workspace = true

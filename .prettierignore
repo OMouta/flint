@@ -1,0 +1,6 @@
+dist/
+node_modules/
+target/
+bin/
+obj/
+pnpm-lock.yaml

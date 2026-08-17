@@ -1,0 +1,36 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,jsonc,yaml,yml,ts,tsx,js,mjs,md}]
+indent_size = 2
+
+[*.rs]
+indent_size = 4
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{cs,xaml,csproj,slnx,manifest}]
+indent_size = 4
+
+[*.cs]
+# Warnings are errors in this repo, so these severities are load-bearing.
+dotnet_sort_system_directives_first = true
+csharp_using_directive_placement = outside_namespace:warning
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_prefer_braces = true:warning
+dotnet_style_readonly_field = true:warning
+dotnet_diagnostic.IDE0055.severity = warning
+
+# The palette runs continuously on a gaming PC, so avoidable allocation and blocking calls
+# are product concerns, not style preferences (spec §15.3).
+dotnet_diagnostic.CA1849.severity = warning
+dotnet_diagnostic.CA2007.severity = none

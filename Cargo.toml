@@ -11,3 +11,13 @@ publish = false
 
 [workspace.dependencies]
 flint-proto = { path = "crates/flint-proto" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+# The core calls a lot of Windows API surface; unwrap in that code hides real failure modes.
+unwrap_used = "warn"
+expect_used = "warn"

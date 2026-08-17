@@ -7,8 +7,6 @@
     <RootNamespace>Flint.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <UseWinUI>true</UseWinUI>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
   <!-- Unpackaged and self-contained: the palette has to run from a plain install without an

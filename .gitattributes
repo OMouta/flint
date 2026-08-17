@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+*.sln text eol=crlf
+*.slnx text eol=crlf
+*.csproj text eol=crlf
+*.manifest text eol=crlf
+
+*.png binary
+*.jpg binary
+*.ico binary
