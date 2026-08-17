@@ -4,6 +4,7 @@
 //! independently testable.
 
 pub mod db;
+pub mod ipc;
 pub mod logging;
 pub mod paths;
 pub mod shutdown;
