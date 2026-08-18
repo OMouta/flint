@@ -20,12 +20,16 @@ public sealed class PaletteController : IAsyncDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Task _subscription;
 
+    /// <summary>Cancels the in-flight query when a newer one starts. UI thread only.</summary>
+    private CancellationTokenSource? _query;
+
     public PaletteController(FlintClient client, PaletteWindow window)
     {
         _client = client;
         _window = window;
         _dispatcher = window.DispatcherQueue;
         window.LatencyMeasured += OnLatencyMeasured;
+        window.QueryChanged += OnQueryChanged;
         _subscription = Task.Run(() => ObserveActivationsAsync(_lifetime.Token));
     }
 
@@ -88,6 +92,83 @@ public sealed class PaletteController : IAsyncDisposable
             {
                 return;
             }
+        }
+    }
+
+    /// <summary>
+    /// Starts a query for what has been typed, abandoning the previous one.
+    /// </summary>
+    /// <remarks>
+    /// Raised on every keystroke and answered from the core's in-memory index, so there is
+    /// nothing to debounce. The previous query is cancelled rather than awaited: its answer is
+    /// about text the user has already moved past.
+    /// </remarks>
+    private void OnQueryChanged(object? sender, string text)
+    {
+        _query?.Cancel();
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            _query = null;
+            _window.SetResults([]);
+            return;
+        }
+
+        var query = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _query = query;
+
+        _ = Task.Run(() => RunQueryAsync(text, query));
+    }
+
+    /// <summary>
+    /// Streams one query's pages into the list.
+    /// </summary>
+    /// <remarks>
+    /// The local page replaces what is shown; later pages append, so a slow producer adds to
+    /// the results rather than displacing the ones the user is already reading.
+    /// </remarks>
+    private async Task RunQueryAsync(string text, CancellationTokenSource query)
+    {
+        var results = new List<PaletteResult>();
+
+        try
+        {
+            var parameters = new { query = text };
+
+            await foreach (var page in _client
+                .SubscribeAsync<SearchPage>("search.query", parameters, query.Token)
+                .ConfigureAwait(false))
+            {
+                if (page.IsLocal)
+                {
+                    results.Clear();
+                }
+
+                results.AddRange(page.Results.Select(result => result.ToPaletteResult()));
+
+                // Snapshot: the list is handed to the UI thread and this one keeps appending.
+                var shown = results.ToArray();
+                _dispatcher.TryEnqueue(DispatcherQueuePriority.High, () =>
+                {
+                    if (!query.IsCancellationRequested)
+                    {
+                        _window.SetResults(shown);
+                    }
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer query, or the app is closing.
+        }
+        catch (FlintIpcException)
+        {
+            // The core is gone or restarting. Leaving the previous results on screen is better
+            // than blanking the palette under someone mid-keystroke; the next query recovers.
+        }
+        finally
+        {
+            query.Dispose();
         }
     }
 

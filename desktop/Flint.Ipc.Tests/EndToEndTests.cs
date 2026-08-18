@@ -6,6 +6,21 @@ internal sealed record PingResult
     public bool Pong { get; init; }
 }
 
+/// <summary>One page of results from <c>search.query</c>.</summary>
+internal sealed record SearchPage
+{
+    public string Origin { get; init; } = string.Empty;
+
+    public IReadOnlyList<SearchResultRow> Results { get; init; } = [];
+}
+
+internal sealed record SearchResultRow
+{
+    public string Id { get; init; } = string.Empty;
+
+    public string Title { get; init; } = string.Empty;
+}
+
 /// <summary>
 /// The UI half and the core half, talking over a real named pipe.
 /// </summary>
@@ -94,6 +109,30 @@ public sealed class EndToEndTests
         var result = await client.InvokeAsync<PingResult>("ping", ct: deadline.Token);
 
         Assert.True(result.Pong);
+    }
+
+    [Fact]
+    public async Task SearchQuery_StreamsALocalPageAndThenCompletes()
+    {
+        using var deadline = Deadline();
+        using var core = CoreProcess.Start("search");
+        await using var client = new FlintClient(OptionsFor(core));
+
+        var pages = new List<SearchPage>();
+
+        // Deliberately says nothing about what the library contains — this test is about the
+        // streaming contract, and a real machine's Start menu is not a fixture.
+        await foreach (var page in client.SubscribeAsync<SearchPage>(
+            "search.query",
+            new { query = "flint", limit = 5 },
+            deadline.Token))
+        {
+            pages.Add(page);
+        }
+
+        var local = Assert.Single(pages);
+        Assert.Equal("local", local.Origin);
+        Assert.NotNull(local.Results);
     }
 
     private static async Task WaitForDisconnectAsync(FlintClient client, CancellationToken ct)

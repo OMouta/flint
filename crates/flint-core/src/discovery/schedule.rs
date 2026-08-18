@@ -18,6 +18,7 @@ use tracing::{debug, error, info, warn};
 
 use super::Provider;
 use super::store::{self, ScanDiff};
+use crate::clock::now_ms;
 use crate::db::SharedDatabase;
 
 /// How long one provider may take before the scheduler stops waiting for it.
@@ -452,14 +453,6 @@ fn log_outcome(id: &str, outcome: &ScanOutcome) {
             warn!(provider = id, %category, %message, "provider scan failed");
         }
     }
-}
-
-fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| {
-            elapsed.as_millis().min(i64::MAX as u128) as i64
-        })
 }
 
 /// Takes a lock, recovering from poisoning.

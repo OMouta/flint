@@ -6,6 +6,7 @@
 pub mod hotkey;
 pub mod ipc;
 pub mod library;
+pub mod search;
 
 /// Version of the internal IPC protocol this build speaks.
 ///
