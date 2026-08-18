@@ -14,6 +14,7 @@ pub mod appx;
 pub mod installed_apps;
 pub mod schedule;
 pub mod start_menu;
+pub mod steam;
 pub mod store;
 pub mod xbox;
 
@@ -123,6 +124,7 @@ pub fn default_providers() -> Vec<Box<dyn Provider>> {
         Box::new(installed_apps::InstalledAppsProvider::new()),
         Box::new(appx::AppxProvider::new()),
         Box::new(xbox::XboxProvider::new()),
+        Box::new(steam::SteamProvider::new()),
     ]
 }
 
