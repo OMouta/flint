@@ -9,11 +9,40 @@
 mod migrations;
 
 use std::path::Path;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use rusqlite::{Connection, Transaction};
 use tracing::{debug, info};
 
 pub use migrations::{MIGRATIONS, Migration};
+
+/// The one database, shared by every subsystem that needs it.
+///
+/// A plain mutex rather than a connection pool or a writer actor: SQLite serializes writes
+/// anyway, the work behind the lock is short, and one shared connection is the simplest thing
+/// that is actually correct.
+///
+/// **Never hold the guard across an `.await`.** Every caller does its database work inside a
+/// `spawn_blocking` closure, which keeps that rule easy to follow and keeps blocking I/O off
+/// the runtime's worker threads.
+pub type SharedDatabase = Arc<Mutex<Database>>;
+
+#[must_use]
+pub fn shared(database: Database) -> SharedDatabase {
+    Arc::new(Mutex::new(database))
+}
+
+/// Takes the database lock, recovering from poisoning.
+///
+/// A poisoned lock means a thread panicked while holding it. Every write goes through
+/// [`Database::with_transaction`], so a panic mid-write rolled back rather than leaving a
+/// half-applied change — the connection is still sound, and refusing to use it afterwards would
+/// turn one subsystem's bug into a dead product (spec §35.11).
+pub fn lock(database: &SharedDatabase) -> MutexGuard<'_, Database> {
+    database
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum DbError {

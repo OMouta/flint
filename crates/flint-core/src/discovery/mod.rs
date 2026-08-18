@@ -1,0 +1,174 @@
+//! Finding installed games and applications (spec §6).
+//!
+//! Every source — the Start menu, the uninstall registry, Steam, Epic, Riot — implements
+//! [`Provider`] and produces [`LibraryItem`]s. Nothing outside this module knows that Steam
+//! stores its state in `.acf` files or that Epic uses JSON manifests, which is the isolation
+//! §6.2 and §35.7 ask for: launchers change their internal formats, and when one does, the
+//! blast radius is a single file in this directory.
+//!
+//! Providers are synchronous and blocking. Discovery is registry and filesystem I/O, and
+//! `spawn_blocking` handles that honestly; making the trait async would add lifetimes and
+//! boxing to solve a problem this code does not have.
+
+pub mod installed_apps;
+pub mod schedule;
+pub mod start_menu;
+pub mod store;
+
+mod util;
+
+use std::io;
+
+pub use flint_proto::library::{ItemKind, LaunchTarget, LibraryItem};
+pub use schedule::{
+    DiscoveryHandle, ProviderRegistry, ProviderStatus, ScanOutcome, ScanReason, ScanReport,
+};
+
+/// Why a provider produced nothing.
+///
+/// The distinction matters for diagnostics (spec §23) and for §32's promise that one failed
+/// source never takes the rest down. "Steam is not installed" is a fact about the machine;
+/// "Steam's library index would not parse" is something a user may need to act on, and the two
+/// must not look the same on the diagnostics page.
+#[derive(Debug, thiserror::Error)]
+pub enum DiscoveryError {
+    /// The source is not present on this machine. Expected, and logged quietly.
+    #[error("{0}")]
+    Unavailable(String),
+
+    #[error("failed to read {path}")]
+    Io {
+        path: String,
+        #[source]
+        source: io::Error,
+    },
+
+    /// The source is installed but its data did not look the way this build expects — the
+    /// failure mode §6.2 warns about when a launcher changes format.
+    #[error("{path} is not in a recognized format: {detail}")]
+    Malformed { path: String, detail: String },
+
+    /// A Windows API a provider depends on refused. Kept separate from `Io` because the fix is
+    /// usually different (permissions, a missing component) and the path is not meaningful.
+    #[error("{operation} failed: {detail}")]
+    Platform { operation: String, detail: String },
+}
+
+impl DiscoveryError {
+    /// Whether this means "nothing to do here" rather than "something went wrong".
+    ///
+    /// Drives log level and how the diagnostics page presents the provider — a user with no
+    /// Epic install should not see a warning about Epic.
+    #[must_use]
+    pub fn is_unavailable(&self) -> bool {
+        matches!(self, Self::Unavailable(_))
+    }
+
+    /// Short machine-readable category, for the diagnostics payload.
+    #[must_use]
+    pub fn category(&self) -> &'static str {
+        match self {
+            Self::Unavailable(_) => "unavailable",
+            Self::Io { .. } => "io",
+            Self::Malformed { .. } => "malformed",
+            Self::Platform { .. } => "platform",
+        }
+    }
+
+    pub(crate) fn io(path: impl AsRef<std::path::Path>, source: io::Error) -> Self {
+        Self::Io {
+            path: path.as_ref().display().to_string(),
+            source,
+        }
+    }
+
+    pub(crate) fn malformed(path: impl AsRef<std::path::Path>, detail: impl Into<String>) -> Self {
+        Self::Malformed {
+            path: path.as_ref().display().to_string(),
+            detail: detail.into(),
+        }
+    }
+}
+
+/// One source of library items.
+///
+/// Implementations must be side-effect free apart from reading: discovery runs repeatedly and
+/// in the background, so a provider that wrote to disk or started a launcher would be doing it
+/// on a schedule the user never asked for.
+pub trait Provider: Send + Sync + std::fmt::Debug {
+    /// Stable identifier, used as the `source` on every item it produces and as the namespace
+    /// of their `stable_id`s. Never change one after it ships — stored rows reference it.
+    fn id(&self) -> &'static str;
+
+    /// Human-readable name for diagnostics and the configuration app.
+    fn display_name(&self) -> &'static str;
+
+    /// Reads the machine and returns everything it found.
+    ///
+    /// A single unreadable entry should be skipped with a warning rather than failing the whole
+    /// provider: one corrupt manifest must not hide the other forty games (spec §32).
+    fn discover(&self) -> Result<Vec<LibraryItem>, DiscoveryError>;
+}
+
+/// Every provider this build ships, in the order they are registered.
+///
+/// Ordering only affects log readability — scans run concurrently and results are keyed by
+/// `stable_id`, so nothing here depends on it.
+#[must_use]
+pub fn default_providers() -> Vec<Box<dyn Provider>> {
+    vec![
+        Box::new(start_menu::StartMenuProvider::new()),
+        Box::new(installed_apps::InstalledAppsProvider::new()),
+    ]
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used, reason = "a panic is the failure signal in tests")]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn provider_ids_are_unique() {
+        let providers = default_providers();
+        let mut seen = HashSet::new();
+
+        for provider in &providers {
+            assert!(
+                seen.insert(provider.id()),
+                "two providers claim the id {}",
+                provider.id()
+            );
+        }
+    }
+
+    #[test]
+    fn provider_ids_are_usable_as_a_stable_id_namespace() {
+        for provider in default_providers() {
+            let id = provider.id();
+            assert!(!id.is_empty(), "a provider has an empty id");
+            assert!(
+                id.chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'),
+                "{id} is not a plain lowercase identifier"
+            );
+            assert!(
+                !provider.display_name().is_empty(),
+                "{id} has no display name"
+            );
+        }
+    }
+
+    /// §32: an unavailable source is a fact about the machine, not a fault to report.
+    #[test]
+    fn unavailable_is_distinguished_from_failure() {
+        assert!(DiscoveryError::Unavailable("no steam".to_owned()).is_unavailable());
+        assert!(
+            !DiscoveryError::Malformed {
+                path: "x".to_owned(),
+                detail: "y".to_owned()
+            }
+            .is_unavailable()
+        );
+    }
+}
