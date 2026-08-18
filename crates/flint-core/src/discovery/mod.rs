@@ -11,8 +11,11 @@
 //! boxing to solve a problem this code does not have.
 
 pub mod appx;
+pub mod battle_net;
 pub mod epic;
 pub mod installed_apps;
+pub mod riot;
+pub mod rockstar;
 pub mod schedule;
 pub mod start_menu;
 pub mod steam;
@@ -127,6 +130,9 @@ pub fn default_providers() -> Vec<Box<dyn Provider>> {
         Box::new(xbox::XboxProvider::new()),
         Box::new(steam::SteamProvider::new()),
         Box::new(epic::EpicProvider::new()),
+        Box::new(riot::RiotProvider::new()),
+        Box::new(rockstar::RockstarProvider::new()),
+        Box::new(battle_net::BattleNetProvider::new()),
     ]
 }
 
