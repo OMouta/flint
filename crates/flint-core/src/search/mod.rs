@@ -12,6 +12,7 @@
 pub mod matching;
 pub mod rank;
 pub mod update;
+pub mod usage;
 
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
@@ -180,18 +181,25 @@ pub(crate) fn load_entries(
 
     let mut overrides = load_overrides(conn)?;
     let mut aliases = load_aliases(conn)?;
+    let mut usage = usage::load(conn)?;
 
     Ok(items
         .into_iter()
         .map(|item| {
             let overrides = overrides.remove(&item.stable_id).unwrap_or_default();
             let aliases = aliases.remove(&item.stable_id).unwrap_or_default();
-            entry_from(item, overrides, aliases)
+            let usage = usage.remove(&item.stable_id).unwrap_or_default();
+            entry_from(item, overrides, aliases, usage)
         })
         .collect())
 }
 
-fn entry_from(item: LibraryItem, overrides: Overrides, aliases: Vec<String>) -> IndexEntry {
+fn entry_from(
+    item: LibraryItem,
+    overrides: Overrides,
+    aliases: Vec<String>,
+    usage: UsageStats,
+) -> IndexEntry {
     let source_display_name = crate::discovery::source_display_name(&item.source)
         .unwrap_or(&item.source)
         .to_owned();
@@ -213,7 +221,7 @@ fn entry_from(item: LibraryItem, overrides: Overrides, aliases: Vec<String>) -> 
         favorite: overrides.favorite,
         hidden: overrides.hidden,
         priority: overrides.priority,
-        usage: UsageStats::default(),
+        usage,
     }
 }
 
