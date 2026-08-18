@@ -19,6 +19,7 @@ use winreg::RegKey;
 use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY};
 
 use super::util::{string_value, subkey_names};
+use super::watch::Target;
 use super::{DiscoveryError, Provider};
 
 pub const SOURCE: &str = "battle_net";
@@ -86,6 +87,11 @@ impl Provider for BattleNetProvider {
         }
 
         Ok(items)
+    }
+
+    fn watch_targets(&self) -> Vec<Target> {
+        // Shared with the installed-applications provider; the union collapses them to one.
+        vec![Target::machine_key_wow32(UNINSTALL_KEY)]
     }
 }
 

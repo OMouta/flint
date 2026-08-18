@@ -21,6 +21,7 @@ use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_3
 use super::util::{
     dword_value, find_primary_executable, is_plausible_entry_point, string_value, subkey_names,
 };
+use super::watch::Target;
 use super::{DiscoveryError, Provider};
 
 pub const SOURCE: &str = "installed_app";
@@ -122,6 +123,17 @@ impl Provider for InstalledAppsProvider {
         }
 
         Ok(items)
+    }
+
+    fn watch_targets(&self) -> Vec<Target> {
+        // The same three views this provider reads. Nearly every Windows installer writes here,
+        // so this one set covers installs and uninstalls for most of the machine — including
+        // several launchers, whose own keys appear only once they are installed.
+        vec![
+            Target::machine_key(UNINSTALL_KEY),
+            Target::machine_key_wow32(UNINSTALL_KEY),
+            Target::user_key(UNINSTALL_KEY),
+        ]
     }
 }
 

@@ -21,6 +21,7 @@ use winreg::RegKey;
 use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY};
 
 use super::util::{readable_name, string_value, subkey_names};
+use super::watch::Target;
 use super::{DiscoveryError, Provider};
 
 pub const SOURCE: &str = "ea";
@@ -95,6 +96,15 @@ impl Provider for EaProvider {
         }
 
         Ok(items)
+    }
+
+    fn watch_targets(&self) -> Vec<Target> {
+        // The uninstall key too, because that is where the offer id lives -- a title can
+        // appear in one and not yet the other.
+        vec![
+            Target::machine_key_wow32(GAMES_KEY),
+            Target::machine_key_wow32(UNINSTALL_KEY),
+        ]
     }
 }
 

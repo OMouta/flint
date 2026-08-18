@@ -16,9 +16,17 @@ use tracing::debug;
 use windows::Management::Deployment::{PackageManager, PackageTypes};
 use windows::core::HSTRING;
 
+use super::watch::Target;
 use super::{DiscoveryError, Provider};
 
 pub const SOURCE: &str = "appx";
+
+/// Where Windows records the packages activatable by the current user.
+///
+/// There is no supported change notification for `PackageManager`, and this key gains and loses
+/// a subkey as packages are installed and removed. Watching it is the closest thing to an
+/// install event that does not require polling the enumeration itself.
+const ACTIVATABLE_CLASSES: &str = r"Software\Classes\ActivatableClasses\Package";
 
 /// One activatable entry point inside an installed package.
 ///
@@ -157,8 +165,7 @@ impl Provider for AppxProvider {
     }
 
     fn discover(&self) -> Result<Vec<LibraryItem>, DiscoveryError> {
-        Ok(entries()
-            .map_err(DiscoveryError::from)?
+        Ok(entries()?
             .into_iter()
             // Xbox titles are packages too, and its provider surfaces them as games with the
             // right kind. Sharing one predicate is what keeps them from being either duplicated
@@ -166,6 +173,10 @@ impl Provider for AppxProvider {
             .filter(|entry| !super::xbox::is_game(entry))
             .map(|entry| entry.into_item(SOURCE, ItemKind::Application))
             .collect())
+    }
+
+    fn watch_targets(&self) -> Vec<Target> {
+        vec![Target::user_key(ACTIVATABLE_CLASSES)]
     }
 }
 

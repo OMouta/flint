@@ -15,6 +15,7 @@ use std::ffi::OsStr;
 use flint_proto::library::{ItemKind, LibraryItem};
 
 use super::appx::{self, PackageEntry};
+use super::watch::Target;
 use super::{DiscoveryError, Provider};
 
 pub const SOURCE: &str = "xbox";
@@ -80,6 +81,11 @@ impl Provider for XboxProvider {
         }
 
         Ok(items)
+    }
+
+    fn watch_targets(&self) -> Vec<Target> {
+        // The same packaged-app signal `appx` uses; the union collapses them to one watch.
+        super::appx::AppxProvider::new().watch_targets()
     }
 }
 

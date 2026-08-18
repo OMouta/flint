@@ -18,6 +18,7 @@ use serde::Deserialize;
 use tracing::debug;
 
 use super::util::{env_dir, read_dir, readable_name};
+use super::watch::Target;
 use super::{DiscoveryError, Provider};
 
 pub const SOURCE: &str = "riot";
@@ -130,6 +131,15 @@ impl Provider for RiotProvider {
         }
 
         Ok(items)
+    }
+
+    fn watch_targets(&self) -> Vec<Target> {
+        // Watched recursively, because the signal is the `.ok` marker one level down: the
+        // metadata directory itself appears before the install has finished.
+        match self.riot_dir() {
+            Some(dir) => vec![Target::directory(dir.join("Metadata"))],
+            None => Vec::new(),
+        }
     }
 }
 

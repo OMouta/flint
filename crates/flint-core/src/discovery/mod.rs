@@ -24,6 +24,7 @@ pub mod start_menu;
 pub mod steam;
 pub mod store;
 pub mod ubisoft;
+pub mod watch;
 pub mod xbox;
 
 mod util;
@@ -120,6 +121,18 @@ pub trait Provider: Send + Sync + std::fmt::Debug {
     /// A single unreadable entry should be skipped with a warning rather than failing the whole
     /// provider: one corrupt manifest must not hide the other forty games (spec §32).
     fn discover(&self) -> Result<Vec<LibraryItem>, DiscoveryError>;
+
+    /// Where a change means this provider's answer may have changed (spec §5.3, §9.2).
+    ///
+    /// Declared by the provider because knowing that Epic keeps its manifests in one directory
+    /// and Ubisoft keeps its installs in one registry key is exactly the launcher-specific
+    /// knowledge §35.7 keeps behind this interface. [`watch`] only takes the union.
+    ///
+    /// The default is nothing, which costs correctness only in latency: the scheduler's backstop
+    /// pass still picks the change up.
+    fn watch_targets(&self) -> Vec<watch::Target> {
+        Vec::new()
+    }
 }
 
 /// Every provider this build ships, in the order they are registered.

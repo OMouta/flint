@@ -138,6 +138,16 @@ async fn run(paths: &AppPaths, database: Database) -> ExitCode {
     let (discovery, scheduler) =
         discovery::spawn_scheduler(ProviderRegistry::with_defaults(), Arc::clone(&database));
     tokio::spawn(scheduler);
+
+    // Held for the life of the process: dropping this stops watching, and the library would
+    // then only refresh on the hourly backstop pass (spec §5.3).
+    let _watchers = discovery::watch::spawn(
+        discovery::default_providers()
+            .iter()
+            .flat_map(|provider| provider.watch_targets()),
+        discovery.clone(),
+    );
+
     tokio::spawn(extract_artwork_after_scans(
         discovery.subscribe(),
         Arc::clone(&database),

@@ -15,6 +15,7 @@ use flint_proto::library::{ItemKind, LaunchTarget, LibraryItem};
 use tracing::warn;
 
 use super::util::{env_dir, has_extension, read_dir};
+use super::watch::Target;
 use super::{DiscoveryError, Provider};
 
 pub const SOURCE: &str = "start_menu";
@@ -99,6 +100,12 @@ impl Provider for StartMenuProvider {
         }
 
         Ok(found.into_values().collect())
+    }
+
+    fn watch_targets(&self) -> Vec<Target> {
+        // Installers write here as the last step, which makes this the earliest reliable signal
+        // that something new is available.
+        self.roots().into_iter().map(Target::directory).collect()
     }
 }
 

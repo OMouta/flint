@@ -21,6 +21,7 @@ use flint_proto::library::{ItemKind, LaunchTarget, LibraryItem};
 use tracing::{debug, warn};
 
 use super::util::{has_extension, hkcu, hklm_wow32, read_dir, string_value};
+use super::watch::Target;
 use super::{DiscoveryError, Provider};
 
 pub const SOURCE: &str = "steam";
@@ -138,6 +139,21 @@ impl Provider for SteamProvider {
         }
 
         Ok(items)
+    }
+
+    fn watch_targets(&self) -> Vec<Target> {
+        let Some(install_dir) = self.install_dir() else {
+            return Vec::new();
+        };
+
+        // Every library's `steamapps` directory: that is where the manifests are written on
+        // install and removed on uninstall, and where `libraryfolders.vdf` itself lives, so a
+        // newly added library folder is noticed too.
+        library_folders(&install_dir)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|library| Target::directory(library.join("steamapps")))
+            .collect()
     }
 }
 

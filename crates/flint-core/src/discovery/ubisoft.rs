@@ -17,6 +17,7 @@ use winreg::RegKey;
 use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY};
 
 use super::util::{readable_name, string_value, subkey_names};
+use super::watch::Target;
 use super::{DiscoveryError, Provider};
 
 pub const SOURCE: &str = "ubisoft";
@@ -63,6 +64,10 @@ impl Provider for UbisoftProvider {
         }
 
         Ok(items)
+    }
+
+    fn watch_targets(&self) -> Vec<Target> {
+        vec![Target::machine_key_wow32(INSTALLS_KEY)]
     }
 }
 

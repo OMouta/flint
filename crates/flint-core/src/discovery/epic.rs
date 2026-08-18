@@ -16,6 +16,7 @@ use serde::Deserialize;
 use tracing::warn;
 
 use super::util::{env_dir, has_extension, read_dir};
+use super::watch::Target;
 use super::{DiscoveryError, Provider};
 
 pub const SOURCE: &str = "epic";
@@ -110,6 +111,14 @@ impl Provider for EpicProvider {
         }
 
         Ok(items)
+    }
+
+    fn watch_targets(&self) -> Vec<Target> {
+        // The launcher writes and deletes one manifest per title here.
+        self.manifests_dir()
+            .into_iter()
+            .map(Target::directory)
+            .collect()
     }
 }
 
