@@ -12,7 +12,9 @@
 
 pub mod appx;
 pub mod battle_net;
+pub mod ea;
 pub mod epic;
+pub mod gog;
 pub mod installed_apps;
 pub mod riot;
 pub mod rockstar;
@@ -20,6 +22,7 @@ pub mod schedule;
 pub mod start_menu;
 pub mod steam;
 pub mod store;
+pub mod ubisoft;
 pub mod xbox;
 
 mod util;
@@ -133,6 +136,9 @@ pub fn default_providers() -> Vec<Box<dyn Provider>> {
         Box::new(riot::RiotProvider::new()),
         Box::new(rockstar::RockstarProvider::new()),
         Box::new(battle_net::BattleNetProvider::new()),
+        Box::new(ubisoft::UbisoftProvider::new()),
+        Box::new(ea::EaProvider::new()),
+        Box::new(gog::GogProvider::new()),
     ]
 }
 
