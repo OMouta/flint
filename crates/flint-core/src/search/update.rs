@@ -136,6 +136,7 @@ mod tests {
     use super::*;
     use crate::db::Database;
     use crate::discovery::store;
+    use crate::search::matching::Haystack;
     use crate::search::tests::{database_with, game, row_id};
     use crate::search::{SearchIndex, read};
     use flint_proto::library::{ItemKind, LaunchTarget, LibraryItem};
@@ -225,9 +226,11 @@ mod tests {
         reindex_item(&index, db.connection(), "steam:730").expect("reindex should work");
 
         assert_eq!(
-            read(&index)
-                .get("steam:730")
-                .map(|entry| entry.aliases.clone()),
+            read(&index).get("steam:730").map(|entry| entry
+                .aliases
+                .iter()
+                .map(Haystack::folded)
+                .collect()),
             Some(vec!["cs".to_owned()])
         );
     }

@@ -9,12 +9,14 @@
 //! entry is the effective view: an override's name wins over the discovered one, aliases are
 //! attached, and nothing downstream has to remember to apply either.
 
+pub mod matching;
 pub mod update;
 
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use flint_proto::library::{ItemKind, LaunchTarget, LibraryItem};
+use matching::Haystack;
 use rusqlite::Connection;
 
 use crate::db::DbError;
@@ -64,10 +66,13 @@ pub struct IndexEntry {
     /// no longer ships a provider for, because a stale row should still be findable.
     pub source_display_name: String,
     pub display_name: String,
+    /// `display_name`, folded for matching. Derived, and kept beside it so a query never folds
+    /// a name it is about to compare against.
+    pub name: Haystack,
     pub launch: LaunchTarget,
     pub icon_path: Option<String>,
-    /// User-defined search terms, lowercased at index time.
-    pub aliases: Vec<String>,
+    /// User-defined search terms, folded the same way.
+    pub aliases: Vec<Haystack>,
     pub favorite: bool,
     /// Hidden items stay indexed and are filtered at query time, so unhiding one is a flag
     /// change rather than a reload.
@@ -186,12 +191,17 @@ fn entry_from(item: LibraryItem, overrides: Overrides, aliases: Vec<String>) -> 
         .unwrap_or(&item.source)
         .to_owned();
 
+    let display_name = overrides.display_name.unwrap_or(item.display_name);
+    let name = Haystack::new(&display_name);
+    let aliases = aliases.iter().map(|alias| Haystack::new(alias)).collect();
+
     IndexEntry {
         id: item.stable_id,
         kind: item.kind,
         source: item.source,
         source_display_name,
-        display_name: overrides.display_name.unwrap_or(item.display_name),
+        display_name,
+        name,
         launch: item.launch,
         icon_path: overrides.icon_path.or(item.icon_path),
         aliases,
@@ -255,10 +265,9 @@ fn load_aliases(conn: &Connection) -> Result<HashMap<String, Vec<String>>, DbErr
     let mut by_item: HashMap<String, Vec<String>> = HashMap::new();
     for row in rows {
         let (stable_id, alias) = row?;
-        by_item
-            .entry(stable_id)
-            .or_default()
-            .push(alias.to_lowercase());
+        // Stored as the user typed it. Folding belongs to [`Haystack`], which needs the
+        // original case to find word boundaries.
+        by_item.entry(stable_id).or_default().push(alias);
     }
 
     Ok(by_item)
@@ -379,7 +388,11 @@ pub(crate) mod tests {
         );
         assert_eq!(entry.priority, 5);
         assert_eq!(
-            entry.aliases,
+            entry
+                .aliases
+                .iter()
+                .map(Haystack::folded)
+                .collect::<Vec<_>>(),
             ["cs2"],
             "aliases are folded once, at index time"
         );
