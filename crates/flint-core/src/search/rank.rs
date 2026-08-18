@@ -9,7 +9,7 @@
 //! Every weight here is a constant with a stated intent, so retuning is a matter of arguing
 //! about a number rather than reading the algorithm.
 
-use super::matching::{Match, MatchKind, Query, match_entry};
+use super::matching::{Match, MatchField, MatchKind, Query, match_entry};
 use super::{IndexEntry, SearchIndex};
 
 /// The floor of each match kind's band, and how much quality within the kind can add.
@@ -24,6 +24,14 @@ const FUZZY: (f32, f32) = (0.05, 0.28);
 /// A favorite is a standing statement that this matters. Enough to win a tie, not enough to
 /// beat a better match.
 const FAVORITE_BOOST: f32 = 0.06;
+
+/// What matching an alias is worth over matching a name the same way.
+///
+/// Large enough to lift an alias hit clear of the band above it: an alias is the user having
+/// declared, in advance, what they will type, and it should behave that way. Not unbounded,
+/// though — a name the user types in full still wins, because nothing should be unreachable by
+/// typing it out.
+const ALIAS_BOOST: f32 = 0.35;
 
 /// What one point of manual priority is worth, and the most it can add or subtract.
 ///
@@ -171,7 +179,12 @@ fn score(entry: &IndexEntry, matched: Match, now_ms: i64) -> f32 {
 
     let base = floor + spread * matched.score.clamp(0.0, 1.0);
 
-    base + boosts(entry, now_ms)
+    let alias = match matched.field {
+        MatchField::Alias => ALIAS_BOOST,
+        MatchField::Name => 0.0,
+    };
+
+    base + alias + boosts(entry, now_ms)
 }
 
 /// Everything about the entry itself, independent of what was typed.

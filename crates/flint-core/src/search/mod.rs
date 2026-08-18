@@ -9,6 +9,7 @@
 //! entry is the effective view: an override's name wins over the discovered one, aliases are
 //! attached, and nothing downstream has to remember to apply either.
 
+pub mod aliases;
 pub mod matching;
 pub mod rank;
 pub mod update;
