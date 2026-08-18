@@ -75,3 +75,22 @@ a tradeoff:
   local search under 10 ms, negligible idle CPU.
 - Do not verify by synthesising keyboard or mouse input. It hijacks the developer's machine.
   Test the pieces directly and leave hotkey delivery to manual checks.
+
+## Development
+
+`dev.ps1` runs the core and the palette together, with interleaved output, against an isolated
+profile under `.dev/` so it never collides with an installed Flint.
+
+```powershell
+./dev.ps1                 # build both, run both, Ctrl+C stops the pair
+./dev.ps1 -NoBuild        # skip the build
+./dev.ps1 -Release        # release binaries, for looking at latency
+./dev.ps1 -Clean          # wipe the dev profile first
+./dev.ps1 -LogLevel trace # FLINT_LOG for the core
+```
+
+Dev hotkey defaults to `Ctrl+Alt+Space`, not the real `Ctrl+Space`, so a dev session does not
+fight an installed Flint or your editor for the shortcut.
+
+Only the core prints: `Flint.App` is a `WinExe` with no console attached, so UI-side diagnostics
+go through the core (see `palette.report_latency`).

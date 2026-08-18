@@ -11,3 +11,6 @@ obj/
 node_modules/
 dist/
 *.tsbuildinfo
+
+# Local dev profile (dev.ps1)
+.dev/
