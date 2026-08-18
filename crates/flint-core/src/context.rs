@@ -34,9 +34,24 @@ impl CoreContext {
         self.hotkey.as_ref().map(HotkeyRegistration::subscribe)
     }
 
-    /// The publishing side, for tests that need to stand in for a real key press.
-    #[cfg(test)]
+    /// The publishing side, so an activation can be raised without a key press.
     pub(crate) fn activations_sender(&self) -> Option<&broadcast::Sender<Activation>> {
         self.hotkey.as_ref().map(HotkeyRegistration::sender)
+    }
+
+    /// Raises the palette as though the hotkey had been pressed.
+    ///
+    /// Spec §9.3 makes "presenting or activating the palette" a core responsibility, and it is
+    /// not always a key press that asks for it. Returns false when there is nothing listening.
+    pub fn activate(&self) -> bool {
+        let Some(sender) = self.activations_sender() else {
+            return false;
+        };
+
+        sender
+            .send(Activation {
+                qpc: crate::hotkey::now_qpc(),
+            })
+            .is_ok()
     }
 }

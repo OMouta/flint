@@ -6,12 +6,15 @@
 use flint_proto::ipc::{ErrorCode, ProtocolError};
 use serde_json::{Value, json};
 use tokio::sync::{broadcast, mpsc};
-use tracing::{debug, warn};
+use tracing::{debug, info, warn};
 
 use crate::context::CoreContext;
 
 /// How many events can queue for one subscriber before the oldest is dropped.
 const EVENT_BUFFER: usize = 8;
+
+/// Palette activation budget in milliseconds (spec §15.1).
+const PALETTE_BUDGET_MS: f64 = 100.0;
 
 /// What a method produces.
 ///
@@ -33,6 +36,8 @@ pub async fn dispatch(
         "ping" => Ok(MethodOutcome::Value(ping(params))),
         "core.info" => Ok(MethodOutcome::Value(core_info(ctx))),
         "palette.activations" => palette_activations(ctx, params),
+        "palette.activate" => palette_activate(ctx),
+        "palette.report_latency" => palette_report_latency(params),
         _ => Err(ProtocolError::new(
             ErrorCode::UnknownMethod,
             format!("no such method: {method}"),
@@ -86,7 +91,7 @@ fn palette_activations(ctx: &CoreContext, params: Value) -> Result<MethodOutcome
                         crate::foreground::grant_to(pid);
                     }
 
-                    let event = json!({ "at_millis": activation.at_millis });
+                    let event = json!({ "qpc": activation.qpc });
                     if sender.send(event).await.is_err() {
                         // The subscriber went away.
                         return;
@@ -105,6 +110,64 @@ fn palette_activations(ctx: &CoreContext, params: Value) -> Result<MethodOutcome
     });
 
     Ok(MethodOutcome::Stream(receiver))
+}
+
+/// Raises the palette without a key press.
+///
+/// Spec §9.3 puts "presenting or activating the palette" in the core, and a hotkey is only one
+/// way to ask. Spec §20 also warns that a programmatic activation must not steal focus
+/// unexpectedly, which is why this goes through the same path a real press does rather than
+/// reaching into the window directly.
+fn palette_activate(ctx: &CoreContext) -> Result<MethodOutcome, ProtocolError> {
+    if !ctx.activate() {
+        return Err(ProtocolError::new(
+            ErrorCode::Unavailable,
+            "the palette is not listening for activations",
+        ));
+    }
+
+    Ok(MethodOutcome::Value(json!({ "activated": true })))
+}
+
+/// Records how long the palette took to appear.
+///
+/// The UI measures this because only it knows when the window was actually on screen, but the
+/// core logs it so there is one place to look when the palette feels slow (spec §23, §24).
+fn palette_report_latency(params: Value) -> Result<MethodOutcome, ProtocolError> {
+    let visible_us = params.get("hotkey_to_visible_us").and_then(Value::as_u64);
+    let ready_us = params
+        .get("visible_to_input_ready_us")
+        .and_then(Value::as_u64);
+
+    let (Some(visible_us), Some(ready_us)) = (visible_us, ready_us) else {
+        return Err(ProtocolError::new(
+            ErrorCode::InvalidParams,
+            "hotkey_to_visible_us and visible_to_input_ready_us are both required",
+        ));
+    };
+
+    let total_ms = (visible_us + ready_us) as f64 / 1000.0;
+
+    // Spec §15.1 makes this a budget, not a statistic, so exceeding it is a warning rather than
+    // another line of trivia in the log.
+    if total_ms > PALETTE_BUDGET_MS {
+        warn!(
+            hotkey_to_visible_us = visible_us,
+            visible_to_input_ready_us = ready_us,
+            total_ms,
+            budget_ms = PALETTE_BUDGET_MS,
+            "palette activation exceeded its latency budget"
+        );
+    } else {
+        info!(
+            hotkey_to_visible_us = visible_us,
+            visible_to_input_ready_us = ready_us,
+            total_ms,
+            "palette activation latency"
+        );
+    }
+
+    Ok(MethodOutcome::Value(json!({ "recorded": true })))
 }
 
 #[cfg(test)]
@@ -185,7 +248,7 @@ mod tests {
         // depending on a real key press reaching this process.
         ctx.activations_sender()
             .expect("hotkey is registered")
-            .send(crate::hotkey::Activation { at_millis: 7 })
+            .send(crate::hotkey::Activation { qpc: 7 })
             .expect("the stream task is subscribed");
 
         let event = tokio::time::timeout(std::time::Duration::from_secs(5), events.recv())
@@ -193,7 +256,7 @@ mod tests {
             .expect("should not time out")
             .expect("stream should yield an event");
 
-        assert_eq!(event, json!({ "at_millis": 7 }));
+        assert_eq!(event, json!({ "qpc": 7 }));
     }
 
     #[tokio::test]

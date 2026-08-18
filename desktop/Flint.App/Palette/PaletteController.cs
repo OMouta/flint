@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Flint.Ipc;
 using Microsoft.UI.Dispatching;
 
@@ -24,6 +25,7 @@ public sealed class PaletteController : IAsyncDisposable
         _client = client;
         _window = window;
         _dispatcher = window.DispatcherQueue;
+        window.LatencyMeasured += OnLatencyMeasured;
         _subscription = Task.Run(() => ObserveActivationsAsync(_lifetime.Token));
     }
 
@@ -89,6 +91,36 @@ public sealed class PaletteController : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Sends the measurement to the core, which owns the log.
+    /// </summary>
+    /// <remarks>
+    /// Fire and forget: a dropped measurement is not worth surfacing, and it must never delay
+    /// the palette that has just appeared.
+    /// </remarks>
+    private void OnLatencyMeasured(object? sender, ActivationLatency latency)
+    {
+        var report = new
+        {
+            hotkey_to_visible_us = latency.HotkeyToVisibleMicroseconds,
+            visible_to_input_ready_us = latency.VisibleToInputReadyMicroseconds,
+        };
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _client
+                    .InvokeAsync<JsonElement>("palette.report_latency", report, _lifetime.Token)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // Diagnostics must never be able to break the thing they measure.
+            }
+        });
+    }
+
     private void Show(PaletteActivation activation)
     {
         // Window work has to happen on the UI thread, and this arrives on a socket thread.
@@ -102,7 +134,7 @@ public sealed class PaletteController : IAsyncDisposable
                 return;
             }
 
-            _window.ShowPalette();
+            _window.ShowPalette(new ActivationLatency(activation.Qpc));
         });
     }
 }
@@ -110,6 +142,6 @@ public sealed class PaletteController : IAsyncDisposable
 /// <summary>One hotkey press, as published by the core.</summary>
 public sealed record PaletteActivation
 {
-    /// <summary>Core uptime in milliseconds when the key was pressed.</summary>
-    public ulong AtMillis { get; init; }
+    /// <summary>Performance-counter reading at the moment the key was pressed.</summary>
+    public long Qpc { get; init; }
 }

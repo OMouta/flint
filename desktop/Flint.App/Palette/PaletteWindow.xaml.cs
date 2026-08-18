@@ -113,6 +113,9 @@ public sealed partial class PaletteWindow : Window
     /// <summary>Raised when the palette hides, whatever the reason.</summary>
     public event EventHandler? Dismissed;
 
+    /// <summary>Raised once the palette is up and accepting input, with how long that took.</summary>
+    public event EventHandler<ActivationLatency>? LatencyMeasured;
+
     /// <summary>
     /// Positions, shows, and focuses the palette.
     /// </summary>
@@ -120,12 +123,16 @@ public sealed partial class PaletteWindow : Window
     /// Everything here is cheap by design: no construction, no layout pass over new content,
     /// no I/O. Spec §15.1 treats the time from hotkey to visible as an acceptance criterion.
     /// </remarks>
-    public void ShowPalette()
+    public void ShowPalette(ActivationLatency? latency = null)
     {
         PositionOnActiveDisplay();
 
         _appWindow.Show(activateWindow: true);
         IsShown = true;
+
+        // Stamped the instant the window is up, before focus work, so the two halves of the
+        // budget stay separable rather than blurring into one number.
+        latency?.MarkVisible();
 
         // Three steps, because no single one is sufficient here. Show makes the window
         // visible, Activate is WinUI's own activation path, and SetForegroundWindow is what
@@ -138,6 +145,11 @@ public sealed partial class PaletteWindow : Window
         // something the shell has to route (spec §19.4).
         SearchBox.Focus(FocusState.Programmatic);
         SearchBox.SelectAll();
+
+        if (latency is { IsMeasurable: true })
+        {
+            LatencyMeasured?.Invoke(this, latency);
+        }
     }
 
     /// <summary>Hides the palette and clears transient state.</summary>

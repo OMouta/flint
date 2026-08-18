@@ -14,6 +14,7 @@ use flint_proto::hotkey::Hotkey;
 use tokio::sync::broadcast;
 use tracing::{debug, error, info, warn};
 use windows::Win32::Foundation::{ERROR_HOTKEY_ALREADY_REGISTERED, GetLastError, LPARAM, WPARAM};
+use windows::Win32::System::Performance::QueryPerformanceCounter;
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, RegisterHotKey,
@@ -50,11 +51,11 @@ pub enum HotkeyError {
 /// One press of the global hotkey.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Activation {
-    /// Milliseconds since the process started, taken as early as possible after the press.
+    /// Performance-counter reading taken as early as possible after the press.
     ///
-    /// Used to measure the hotkey-to-visible path, which spec §15.1 makes an acceptance
-    /// criterion rather than a nice-to-have.
-    pub at_millis: u64,
+    /// The counter is system-wide, so the UI process can subtract this from its own reading and
+    /// get a genuine cross-process latency rather than two unrelated clocks (spec §24).
+    pub qpc: i64,
 }
 
 /// A live registration. Dropping it unregisters the hotkey and stops the thread.
@@ -76,12 +77,11 @@ impl HotkeyRegistration {
         let (ready_tx, ready_rx) = std_mpsc::channel::<Result<u32, HotkeyError>>();
         let (activations, _) = broadcast::channel(ACTIVATION_BUFFER);
 
-        let start = std::time::Instant::now();
         let sender = activations.clone();
 
         let handle = thread::Builder::new()
             .name("flint-hotkey".to_owned())
-            .spawn(move || run(hotkey, &ready_tx, &sender, start))
+            .spawn(move || run(hotkey, &ready_tx, &sender))
             .map_err(|_| HotkeyError::ThreadFailed)?;
 
         match ready_rx.recv() {
@@ -114,8 +114,7 @@ impl HotkeyRegistration {
         self.hotkey
     }
 
-    /// The publishing side, so tests can stand in for a real key press.
-    #[cfg(test)]
+    /// The publishing side, used to raise the palette without a key press (spec §9.3).
     pub(crate) fn sender(&self) -> &broadcast::Sender<Activation> {
         &self.activations
     }
@@ -152,7 +151,6 @@ fn run(
     hotkey: Hotkey,
     ready: &std_mpsc::Sender<Result<u32, HotkeyError>>,
     activations: &broadcast::Sender<Activation>,
-    start: std::time::Instant,
 ) {
     // Safety: reads this thread's own id.
     let thread_id = unsafe { GetCurrentThreadId() };
@@ -187,12 +185,12 @@ fn run(
         return;
     }
 
-    pump(activations, start);
+    pump(activations);
     unregister();
 }
 
 /// Blocks on the thread message queue until asked to stop.
-fn pump(activations: &broadcast::Sender<Activation>, start: std::time::Instant) {
+fn pump(activations: &broadcast::Sender<Activation>) {
     let mut message = MSG::default();
 
     loop {
@@ -211,10 +209,10 @@ fn pump(activations: &broadcast::Sender<Activation>, start: std::time::Instant) 
             WM_HOTKEY => {
                 // Timestamped here, before any other work, so the latency measurement covers
                 // everything Flint does rather than starting partway through.
-                let at_millis = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
+                let qpc = now_qpc();
 
                 // An error means nobody is subscribed, which is normal before the UI connects.
-                let _ = activations.send(Activation { at_millis });
+                let _ = activations.send(Activation { qpc });
                 debug!("global hotkey pressed");
             }
             WM_FLINT_STOP => return,
@@ -247,6 +245,26 @@ fn modifiers_of(hotkey: Hotkey) -> HOT_KEY_MODIFIERS {
     }
 
     flags
+}
+
+/// Reads the system-wide high-resolution performance counter.
+///
+/// The counter is shared by every process on the machine, so a reading taken in the core is
+/// directly comparable to one taken in the UI. Two independent wall clocks would not be, and
+/// that comparability is the whole reason an honest hotkey-to-visible number is possible
+/// (spec §24).
+#[must_use]
+pub fn now_qpc() -> i64 {
+    let mut counter = 0i64;
+
+    // Safety: writes through a valid pointer to a local. Cannot fail on any supported Windows
+    // version, but a zero reading would silently corrupt a measurement, so it is still checked.
+    if unsafe { QueryPerformanceCounter(&raw mut counter) }.is_err() {
+        warn!("the performance counter is unavailable; latency will not be measurable");
+        return 0;
+    }
+
+    counter
 }
 
 #[cfg(test)]
@@ -303,11 +321,11 @@ mod tests {
         // desktop, so this covers the fan-out rather than the Windows message itself.
         registration
             .activations
-            .send(Activation { at_millis: 42 })
+            .send(Activation { qpc: 42 })
             .expect("a subscriber is listening");
 
         let activation = receiver.try_recv().expect("should have received it");
-        assert_eq!(activation.at_millis, 42);
+        assert_eq!(activation.qpc, 42);
     }
 
     #[test]
