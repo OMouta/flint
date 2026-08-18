@@ -10,6 +10,7 @@
 //! attached, and nothing downstream has to remember to apply either.
 
 pub mod matching;
+pub mod rank;
 pub mod update;
 
 use std::collections::HashMap;
@@ -17,6 +18,7 @@ use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use flint_proto::library::{ItemKind, LaunchTarget, LibraryItem};
 use matching::Haystack;
+use rank::UsageStats;
 use rusqlite::Connection;
 
 use crate::db::DbError;
@@ -55,7 +57,7 @@ pub fn write(index: &SharedIndex) -> RwLockWriteGuard<'_, SearchIndex> {
 ///
 /// Holds effective values, not discovered ones: `display_name` is what the user sees and
 /// searches against, whether that came from a launcher or from a rename.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct IndexEntry {
     /// Stable identity, the same one the database and the wire use.
     pub id: String,
@@ -79,6 +81,9 @@ pub struct IndexEntry {
     pub hidden: bool,
     /// Manual ranking nudge. Positive lifts, negative buries.
     pub priority: i64,
+    /// How often and how recently this has been launched. Kept on the entry so ranking a
+    /// keystroke never touches the database.
+    pub usage: UsageStats,
 }
 
 /// Every searchable entity, with a lookup from stable id to its position.
@@ -208,6 +213,7 @@ fn entry_from(item: LibraryItem, overrides: Overrides, aliases: Vec<String>) -> 
         favorite: overrides.favorite,
         hidden: overrides.hidden,
         priority: overrides.priority,
+        usage: UsageStats::default(),
     }
 }
 
