@@ -1,4 +1,4 @@
-//! Rockstar Games (spec §6.2).
+//! Rockstar Games.
 //!
 //! Each installed title registers `HKLM\SOFTWARE\Rockstar Games\<Title>` with an `InstallFolder`.
 //! There is no protocol handler and no documented launcher command, so the entry point is the
@@ -98,7 +98,7 @@ fn title_item(name: &str, key: &RegKey) -> Option<LibraryItem> {
 
     // Rockstar records no entry point, so it has to be inferred. `find_primary_executable`
     // returns nothing when the directory is ambiguous rather than guessing, which is the right
-    // trade: a missing item is recoverable through §6.4, a wrong one is a broken result.
+    // trade: a missing item is recoverable by hand, a wrong one is a broken result.
     let executable = find_primary_executable(&install_dir, name)?;
 
     Some(

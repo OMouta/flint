@@ -7,7 +7,7 @@ using System.Threading.Channels;
 
 namespace Flint.Ipc;
 
-/// <summary>What the client is currently doing, for diagnostics (spec §23).</summary>
+/// <summary>What the client is currently doing, for diagnostics.</summary>
 public enum ConnectionState
 {
     Disconnected,
@@ -69,7 +69,7 @@ public sealed record FlintClientOptions
 /// <para>
 /// Owns a single connection and re-establishes it on its own, so callers never manage
 /// connection state. The core restarting is an ordinary event, not an error the UI has to
-/// handle (spec §10.1).
+/// handle.
 /// </para>
 /// <para>
 /// A plain call answers once. A subscription answers many times and ends with a completion.

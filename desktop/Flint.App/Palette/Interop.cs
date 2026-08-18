@@ -9,7 +9,7 @@ namespace Flint.App.Palette;
 /// The Win32 calls WinUI does not surface.
 /// </summary>
 /// <remarks>
-/// The palette has window-management requirements a normal app does not (spec §20), and
+/// The palette has window-management requirements a normal app does not, and
 /// <see cref="AppWindow"/> covers most but not all of them. Anything here is present because
 /// there is no managed equivalent.
 /// </remarks>

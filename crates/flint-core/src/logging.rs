@@ -1,7 +1,7 @@
 //! Process-wide logging.
 //!
-//! Logs are the primary diagnostic surface for a background process the user never sees
-//! (spec §23). Two rules matter:
+//! Logs are the primary diagnostic surface for a background process the user never sees. Two
+//! rules matter:
 //!
 //! - **Never log secrets.** Tokens, API keys, and credential contents must not reach a log line,
 //!   because diagnostic bundles get attached to public bug reports.

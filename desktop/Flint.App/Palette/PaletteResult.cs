@@ -6,9 +6,9 @@ namespace Flint.App.Palette;
 /// One row in the palette.
 /// </summary>
 /// <remarks>
-/// Presentation only. The core decides what a result is and how it ranks (spec §9.1); this is
-/// the shape the UI needs to draw it, and nothing more. Information density is deliberately
-/// capped — every field here has to earn its place on the row (spec §19.2).
+/// Presentation only. The core decides what a result is and how it ranks; this is the shape
+/// the UI needs to draw it, and nothing more. Information density is deliberately
+/// capped — every field here has to earn its place on the row.
 /// </remarks>
 public sealed record PaletteResult
 {
@@ -26,7 +26,7 @@ public sealed record PaletteResult
 
     /// <summary>
     /// What Enter will do, e.g. <c>Play</c>. Shown on the selected row only, so the palette
-    /// explains itself through structure rather than through instructions (spec §19.2).
+    /// explains itself through structure rather than through instructions.
     /// </summary>
     public string? ActionHint { get; init; }
 
@@ -34,8 +34,8 @@ public sealed record PaletteResult
     /// Placeholder shown until real artwork loads.
     /// </summary>
     /// <remarks>
-    /// Text results must render without waiting for icons (spec §15.5), so every row has
-    /// something to draw from the moment it exists. Real artwork arrives in T037.
+    /// Text results must render without waiting for icons, so every row has something to draw
+    /// from the moment it exists. Real artwork arrives later.
     /// </remarks>
     public string Initial => string.IsNullOrEmpty(Title) ? "?" : Title[..1].ToUpperInvariant();
 

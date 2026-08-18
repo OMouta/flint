@@ -1,4 +1,4 @@
-//! Running providers in the background, and reporting how each one went (spec §32).
+//! Running providers in the background, and reporting how each one went.
 //!
 //! The scheduler's whole job is isolation. Providers run concurrently, each on its own blocking
 //! thread, and a provider that fails, hangs, or panics is recorded as failed while the others
@@ -6,8 +6,8 @@
 //! that is what makes "Steam discovery fails → other applications still work" a property of the
 //! design rather than a promise.
 //!
-//! Discovery also must not delay the desktop session (spec §15.4): the first scan starts after
-//! the core is already serving, and the palette is usable throughout.
+//! Discovery also must not delay the desktop session: the first scan starts after the core is
+//! already serving, and the palette is usable throughout.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -30,8 +30,8 @@ const PROVIDER_TIMEOUT: Duration = Duration::from_secs(60);
 /// Backstop rescan interval.
 ///
 /// Long on purpose. Installs and uninstalls arrive through the watchers in [`super::watch`];
-/// this only exists to catch what a watcher cannot see, and §15.3 asks for negligible idle
-/// CPU rather than a library that is at most a minute stale.
+/// this only exists to catch what a watcher cannot see, and negligible idle CPU matters more
+/// than a library that is at most a minute stale.
 const BACKSTOP_INTERVAL: Duration = Duration::from_secs(60 * 60);
 
 /// How long to wait after a change request before scanning.
@@ -50,7 +50,7 @@ pub enum ScanReason {
     Startup,
     /// The backstop interval elapsed.
     Backstop,
-    /// A watcher saw the machine change (spec §5.3, §9.2).
+    /// A watcher saw the machine change.
     Watch { detail: String },
     /// Something asked explicitly — the configuration app, or a test.
     Requested,
@@ -72,7 +72,7 @@ impl ScanReason {
 pub enum ScanOutcome {
     /// It ran and its results were persisted.
     Succeeded { items: usize, diff: ScanDiff },
-    /// The source is not on this machine. Not a fault (spec §32).
+    /// The source is not on this machine. Not a fault.
     Unavailable { reason: String },
     /// It ran and failed. `category` comes from [`DiscoveryError::category`].
     Failed { category: String, message: String },
@@ -85,7 +85,7 @@ impl ScanOutcome {
     }
 }
 
-/// The last thing a provider did. Feeds the diagnostics page (spec §23).
+/// The last thing a provider did. Feeds the diagnostics page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProviderStatus {
     pub id: &'static str,
@@ -95,7 +95,7 @@ pub struct ProviderStatus {
     pub last_duration_ms: Option<u64>,
     pub last_finished_ms: Option<i64>,
     /// Resets on any non-failing outcome. A climbing count is the signal that a launcher has
-    /// changed its format (spec §6.2), which is exactly what a support request needs to say.
+    /// changed its format, which is exactly what a support request needs to say.
     pub consecutive_failures: u32,
 }
 
@@ -135,7 +135,7 @@ pub struct ScanReport {
 
 impl ScanReport {
     /// Whether anything about the library actually changed. Consumers that rebuild state — the
-    /// search index in T040 — use this to stay idle when nothing moved.
+    /// search index — use this to stay idle when nothing moved.
     #[must_use]
     pub fn changed_the_library(&self) -> bool {
         self.outcomes.values().any(|outcome| match outcome {
@@ -156,7 +156,7 @@ impl ScanReport {
 /// The set of sources this build can discover from.
 ///
 /// A registry rather than a hard-coded list so a test can run one provider in isolation, and so
-/// §35.7's "replaceable independently" stays true at the type level.
+/// providers stay independently replaceable at the type level.
 #[derive(Debug)]
 pub struct ProviderRegistry {
     providers: Vec<Arc<dyn Provider>>,
@@ -346,7 +346,7 @@ impl Scheduler {
             let outcome = match tokio::time::timeout(PROVIDER_TIMEOUT, task).await {
                 Ok(Ok(outcome)) => outcome,
                 Ok(Err(join_error)) => {
-                    // §35.11: one broken source must not take the product with it. A panicking
+                    // One broken source must not take the product with it. A panicking
                     // provider is a bug, but it is recorded and survived rather than propagated.
                     error!(provider = id, %join_error, "a discovery provider panicked");
                     ScanOutcome::Failed {
@@ -574,7 +574,7 @@ mod tests {
         assert_eq!(stored.len(), 3);
     }
 
-    /// The §32 promise, as a test: a failing source must not affect a working one.
+    /// The isolation promise, as a test: a failing source must not affect a working one.
     #[tokio::test]
     async fn a_failing_provider_does_not_stop_the_others() {
         let mut registry = ProviderRegistry::new();
@@ -612,7 +612,7 @@ mod tests {
         );
     }
 
-    /// §35.11: a broken provider is a bug to record, not a reason to take the process down.
+    /// A broken provider is a bug to record, not a reason to take the process down.
     #[tokio::test]
     async fn a_panicking_provider_is_recorded_and_survived() {
         let mut registry = ProviderRegistry::new();
@@ -634,7 +634,7 @@ mod tests {
         ));
     }
 
-    /// An absent launcher is the common case and must not look like a fault (spec §32).
+    /// An absent launcher is the common case and must not look like a fault.
     #[tokio::test]
     async fn an_unavailable_provider_is_not_counted_as_a_failure() {
         let mut registry = ProviderRegistry::new();

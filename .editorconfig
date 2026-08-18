@@ -31,6 +31,6 @@ dotnet_style_readonly_field = true:warning
 dotnet_diagnostic.IDE0055.severity = warning
 
 # The palette runs continuously on a gaming PC, so avoidable allocation and blocking calls
-# are product concerns, not style preferences (spec §15.3).
+# are product concerns, not style preferences.
 dotnet_diagnostic.CA1849.severity = warning
 dotnet_diagnostic.CA2007.severity = none

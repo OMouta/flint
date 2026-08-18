@@ -1,4 +1,4 @@
-//! Local IPC over a Windows named pipe (spec §34).
+//! Local IPC over a Windows named pipe.
 //!
 //! The pipe doubles as the single-instance guard. Creating the first instance with
 //! `first_pipe_instance` fails if another core already owns the name, which means "am I

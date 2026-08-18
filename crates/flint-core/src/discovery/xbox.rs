@@ -1,4 +1,4 @@
-//! Xbox and Game Pass titles (spec §6.2).
+//! Xbox and Game Pass titles.
 //!
 //! Xbox PC games are MSIX packages, so they arrive through the same WinRT enumeration as every
 //! other packaged app and launch the same way — by Application User Model ID. What this
@@ -8,7 +8,7 @@
 //! `<drive>:\XboxGames\<Title>\Content`, a location nothing else uses. Known limitation: a game
 //! bought from the Microsoft Store and installed as an ordinary package is indistinguishable
 //! from an application here and will appear as one. That is a smaller wrong answer than
-//! guessing from a package name, and §6.4 lets the user correct it.
+//! guessing from a package name, and the user can correct it.
 
 use std::ffi::OsStr;
 

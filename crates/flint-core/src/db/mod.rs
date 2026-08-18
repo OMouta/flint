@@ -1,10 +1,10 @@
 //! Durable local state.
 //!
-//! SQLite holds everything structured that must survive a restart (spec §14). Two properties
-//! from §14.2 drive the design here: migrations must be safe to re-run and to interrupt, and
-//! writes must be transactional so a crash mid-update cannot leave a half-applied change.
+//! SQLite holds everything structured that must survive a restart. Two properties drive the
+//! design here: migrations must be safe to re-run and to interrupt, and writes must be
+//! transactional so a crash mid-update cannot leave a half-applied change.
 //!
-//! Secrets never live here — they belong in Windows credential storage (spec §14, §11.6).
+//! Secrets never live here — they belong in Windows credential storage.
 
 mod migrations;
 
@@ -37,7 +37,7 @@ pub fn shared(database: Database) -> SharedDatabase {
 /// A poisoned lock means a thread panicked while holding it. Every write goes through
 /// [`Database::with_transaction`], so a panic mid-write rolled back rather than leaving a
 /// half-applied change — the connection is still sound, and refusing to use it afterwards would
-/// turn one subsystem's bug into a dead product (spec §35.11).
+/// turn one subsystem's bug into a dead product.
 pub fn lock(database: &SharedDatabase) -> MutexGuard<'_, Database> {
     database
         .lock()
@@ -145,7 +145,7 @@ impl Database {
 /// Connection settings that have to be applied before anything else touches the database.
 fn configure(conn: &Connection) -> Result<(), DbError> {
     // WAL lets the UI read while a background scan writes, which matters because discovery
-    // runs continuously behind the palette (spec §5.3).
+    // runs continuously behind the palette.
     let journal_mode: String = conn
         .pragma_update_and_check(None, "journal_mode", "WAL", |row| row.get(0))
         .map_err(DbError::Configure)?;

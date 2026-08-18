@@ -1,12 +1,12 @@
-//! Steam (spec §6.2).
+//! Steam.
 //!
-//! Steam's local state is authoritative and works offline, which is what §35.5 needs: the
+//! Steam's local state is authoritative and works offline, which is what discovery needs: the
 //! library index lists every configured library folder, and each folder holds one `.acf`
 //! manifest per installed app.
 //!
-//! Games launch through `steam://rungameid/<app id>`. §6.3 is explicit about preferring the
-//! officially supported mechanism, and running the game binary directly skips Steam's overlay,
-//! cloud saves, DRM, and — for anything with anti-cheat — the thing that makes it work at all.
+//! Games launch through `steam://rungameid/<app id>`, the officially supported mechanism.
+//! Running the game binary directly skips Steam's overlay, cloud saves, DRM, and — for
+//! anything with anti-cheat — the thing that makes it work at all.
 //!
 //! A configured library folder that cannot be read fails the whole provider rather than being
 //! skipped. That is deliberate: [`super::store`] treats a successful scan as the complete truth
@@ -130,7 +130,7 @@ impl Provider for SteamProvider {
                 match read_manifest(&path, &install_dir) {
                     Ok(Some(item)) => items.push(item),
                     Ok(None) => {}
-                    // One unreadable manifest must not hide the other forty games (spec §32).
+                    // One unreadable manifest must not hide the other forty games.
                     Err(error) => {
                         warn!(manifest = %path.display(), %error, "skipped an unreadable Steam manifest");
                     }
@@ -206,7 +206,7 @@ fn normalize(path: &Path) -> String {
         .to_ascii_lowercase()
 }
 
-/// Artwork Steam has already downloaded for an app, if any (spec §15.5).
+/// Artwork Steam has already downloaded for an app, if any.
 ///
 /// A `steam://` item has no local file to extract an icon from, so without this every Steam game
 /// would be iconless. Steam's own client caches this artwork under `appcache/librarycache`, so
@@ -273,7 +273,7 @@ fn read_manifest(path: &Path, steam_dir: &Path) -> Result<Option<LibraryItem>, D
     }
 
     // The install directory is relative to the library's `common` folder. Recording the resolved
-    // path gives "open installation folder" (T052) and artwork extraction somewhere to start.
+    // path gives "open installation folder" and artwork extraction somewhere to start.
     if let Some(install_dir) = state.string("installdir")
         && let Some(common) = path.parent().map(|steamapps| steamapps.join("common"))
     {
@@ -372,7 +372,7 @@ mod tests {
             LaunchTarget::Url {
                 url: "steam://rungameid/730".to_owned()
             },
-            "§6.3: a Steam game must go through Steam, not straight to the binary"
+            "a Steam game must go through Steam, not straight to the binary"
         );
     }
 
@@ -424,9 +424,9 @@ mod tests {
         assert_eq!(items[0].stable_id, "steam:440");
     }
 
-    /// §32 wants graceful degradation, but not at the cost of correctness: a library on an
-    /// unplugged drive means the answer is unknown, and [`super::store`] would read an
-    /// incomplete list as "these games were uninstalled".
+    /// Graceful degradation, but not at the cost of correctness: a library on an unplugged
+    /// drive means the answer is unknown, and [`super::store`] would read an incomplete list
+    /// as "these games were uninstalled".
     #[test]
     fn an_unreachable_library_fails_rather_than_reporting_a_partial_list() {
         let fixture = Fixture::new("unreachable");
@@ -445,7 +445,7 @@ mod tests {
         assert!(error.is_unavailable());
     }
 
-    /// §6.2 warns that launchers change formats. When one manifest does, the rest must survive.
+    /// Launchers change formats. When one manifest does, the rest must survive.
     #[test]
     fn one_corrupt_manifest_does_not_hide_the_others() {
         let fixture = Fixture::new("corrupt");
@@ -506,7 +506,7 @@ mod tests {
     }
 
     /// A `steam://` item has no file to extract an icon from, so Steam's own cached artwork is
-    /// the only thing standing between the library and a wall of blank rows (spec §15.5).
+    /// the only thing standing between the library and a wall of blank rows.
     #[test]
     fn steams_own_cached_artwork_is_used_when_it_is_there() {
         let fixture = Fixture::new("artwork");
@@ -535,11 +535,7 @@ mod tests {
 
         let items = fixture.discover().expect("should succeed");
 
-        assert_eq!(
-            items.len(),
-            1,
-            "§32: missing artwork must not hide the game"
-        );
+        assert_eq!(items.len(), 1, "missing artwork must not hide the game");
         assert_eq!(items[0].icon_path, None);
     }
 

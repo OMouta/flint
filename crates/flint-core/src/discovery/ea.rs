@@ -1,4 +1,4 @@
-//! EA app (spec §6.2).
+//! EA app.
 //!
 //! EA titles register under `HKLM\SOFTWARE\EA Games\<title>` with an install directory, and
 //! separately under the uninstall registry with an `origin2://` command carrying the offer id.
@@ -7,7 +7,7 @@
 //!
 //! `origin2://game/launch?offerIds=<id>` is the protocol EA's own shortcuts use. Running the
 //! game executable directly skips EA's entitlement check and, for titles that need it, the EA
-//! anti-cheat service — the failure §6.3 warns about.
+//! anti-cheat service.
 //!
 //! **Unverified against a real install.** No machine used during development had the EA app.
 //! Titles whose offer id cannot be established are dropped rather than launched by executable,

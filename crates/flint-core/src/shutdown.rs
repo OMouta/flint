@@ -5,7 +5,7 @@ use std::fmt;
 use tracing::warn;
 
 /// Why the process is stopping. Recorded in the log so an unexpected exit is explainable
-/// after the fact (spec §23).
+/// after the fact.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShutdownReason {
     /// Ctrl+C, or the console window closing.
@@ -26,8 +26,7 @@ impl fmt::Display for ShutdownReason {
 
 /// Waits until the process is asked to stop.
 ///
-/// This parks on an OS signal rather than polling, which is what keeps idle CPU at zero
-/// (spec §15.3).
+/// This parks on an OS signal rather than polling, which is what keeps idle CPU at zero.
 pub async fn wait_for_signal() -> ShutdownReason {
     #[cfg(windows)]
     {

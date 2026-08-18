@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <!-- Unpackaged and self-contained: the palette has to run from a plain install without an
-       MSIX identity. Packaging is revisited in T120, not assumed here. -->
+       MSIX identity. Packaging is revisited later, not assumed here. -->
   <PropertyGroup>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>

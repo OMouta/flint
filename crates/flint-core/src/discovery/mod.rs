@@ -1,9 +1,9 @@
-//! Finding installed games and applications (spec §6).
+//! Finding installed games and applications.
 //!
 //! Every source — the Start menu, the uninstall registry, Steam, Epic, Riot — implements
 //! [`Provider`] and produces [`LibraryItem`]s. Nothing outside this module knows that Steam
 //! stores its state in `.acf` files or that Epic uses JSON manifests, which is the isolation
-//! §6.2 and §35.7 ask for: launchers change their internal formats, and when one does, the
+//! this boundary exists for: launchers change their internal formats, and when one does, the
 //! blast radius is a single file in this directory.
 //!
 //! Providers are synchronous and blocking. Discovery is registry and filesystem I/O, and
@@ -39,8 +39,8 @@ pub use schedule::{
 
 /// Why a provider produced nothing.
 ///
-/// The distinction matters for diagnostics (spec §23) and for §32's promise that one failed
-/// source never takes the rest down. "Steam is not installed" is a fact about the machine;
+/// The distinction matters for diagnostics and for the promise that one failed source never
+/// takes the rest down. "Steam is not installed" is a fact about the machine;
 /// "Steam's library index would not parse" is something a user may need to act on, and the two
 /// must not look the same on the diagnostics page.
 #[derive(Debug, thiserror::Error)]
@@ -57,7 +57,7 @@ pub enum DiscoveryError {
     },
 
     /// The source is installed but its data did not look the way this build expects — the
-    /// failure mode §6.2 warns about when a launcher changes format.
+    /// usual failure mode when a launcher changes format.
     #[error("{path} is not in a recognized format: {detail}")]
     Malformed { path: String, detail: String },
 
@@ -119,14 +119,14 @@ pub trait Provider: Send + Sync + std::fmt::Debug {
     /// Reads the machine and returns everything it found.
     ///
     /// A single unreadable entry should be skipped with a warning rather than failing the whole
-    /// provider: one corrupt manifest must not hide the other forty games (spec §32).
+    /// provider: one corrupt manifest must not hide the other forty games.
     fn discover(&self) -> Result<Vec<LibraryItem>, DiscoveryError>;
 
-    /// Where a change means this provider's answer may have changed (spec §5.3, §9.2).
+    /// Where a change means this provider's answer may have changed.
     ///
     /// Declared by the provider because knowing that Epic keeps its manifests in one directory
     /// and Ubisoft keeps its installs in one registry key is exactly the launcher-specific
-    /// knowledge §35.7 keeps behind this interface. [`watch`] only takes the union.
+    /// knowledge this interface keeps behind it. [`watch`] only takes the union.
     ///
     /// The default is nothing, which costs correctness only in latency: the scheduler's backstop
     /// pass still picks the change up.
@@ -194,7 +194,7 @@ mod tests {
         }
     }
 
-    /// §32: an unavailable source is a fact about the machine, not a fault to report.
+    /// An unavailable source is a fact about the machine, not a fault to report.
     #[test]
     fn unavailable_is_distinguished_from_failure() {
         assert!(DiscoveryError::Unavailable("no steam".to_owned()).is_unavailable());

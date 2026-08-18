@@ -1,4 +1,4 @@
-//! Registered installed applications (spec §6.1).
+//! Registered installed applications.
 //!
 //! The Windows uninstall registry is an inventory, not a launcher: it records what is installed
 //! and how to remove it, and says nothing reliable about how to *start* anything. So this
@@ -206,13 +206,13 @@ fn is_noise(key: &RegKey, display_name: &str) -> bool {
 
 /// Whether some launcher, rather than Windows, owns this product's lifecycle.
 ///
-/// This matters more than deduplication. §6.3 is explicit that Flint must not bypass a launcher
-/// in ways that break authentication, anti-cheat, updates, cloud saves, or DRM — and the entry
-/// point this provider would derive for a launcher-managed game is exactly that bypass. Running
+/// This matters more than deduplication. Flint must not bypass a launcher in ways that break
+/// authentication, anti-cheat, updates, cloud saves, or DRM — and the entry point this provider
+/// would derive for a launcher-managed game is exactly that bypass. Running
 /// `VALORANT.exe` directly is not a duplicate of the Riot provider's item, it is a broken
 /// version of it.
 ///
-/// Two generic signals, neither of which names a launcher (§35.7):
+/// Two generic signals, neither of which names a launcher:
 ///
 /// - the uninstall command is a protocol URL — a Steam game registers `steam://uninstall/730`;
 /// - the uninstaller lives outside the product's own install directory, which means another

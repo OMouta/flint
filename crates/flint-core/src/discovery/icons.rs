@@ -1,10 +1,10 @@
-//! Artwork extraction and its on-disk cache (spec §15.5).
+//! Artwork extraction and its on-disk cache.
 //!
 //! Icons never gate a result. Discovery stores items with no artwork, search returns them, and
 //! the palette draws text immediately; this runs afterwards and fills `icon_path` in as it goes.
-//! §15.5 is explicit that artwork loading must not block text rendering, and the way to
-//! guarantee that is for the two to be separate passes over separate state rather than one pass
-//! that is careful about ordering.
+//! Artwork loading must not block text rendering, and the way to guarantee that is for the two
+//! to be separate passes over separate state rather than one pass that is careful about
+//! ordering.
 //!
 //! Extraction goes through `IShellItemImageFactory`, which produces the same image Windows
 //! draws in Start. One interface covers both cases that need it: an ordinary file by path, and
@@ -137,7 +137,7 @@ impl IconCache {
 /// Fills in artwork for every stored item that does not have any yet.
 ///
 /// Runs after a scan rather than during one, and is meant for a blocking thread. The point of
-/// the split is that nothing waiting on a search result is waiting on this (spec §15.5).
+/// the split is that nothing waiting on a search result is waiting on this.
 ///
 /// Returns how many items gained artwork.
 pub fn refresh_missing(database: &SharedDatabase, cache: &IconCache) -> usize {
@@ -167,7 +167,7 @@ pub fn refresh_missing(database: &SharedDatabase, cache: &IconCache) -> usize {
             Ok(Some(path)) => path,
             Ok(None) => continue,
             // Plenty of items have no extractable artwork — a protocol URL, a package with no
-            // logo. §32: a missing icon leaves the text result perfectly usable.
+            // logo. A missing icon leaves the text result perfectly usable.
             Err(error) => {
                 debug!(item = %item.stable_id, %error, "no artwork for this item");
                 continue;
@@ -469,7 +469,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// The point of §15.5: constructing the cache must not touch the disk, so a slow or full
+    /// The whole point: constructing the cache must not touch the disk, so a slow or full
     /// cache directory cannot delay anything on the text path.
     #[test]
     fn constructing_the_cache_creates_nothing() {

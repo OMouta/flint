@@ -7,8 +7,8 @@
 //! must say so, not quietly report half of them.
 //!
 //! Nothing here touches `library_item_overrides`, `aliases`, or `usage_events`. Rediscovery
-//! happens constantly and must never be able to undo a rename, an alias, or a favorite
-//! (spec §6.4); the foreign keys only cascade when an item genuinely disappears.
+//! happens constantly and must never be able to undo a rename, an alias, or a favorite; the
+//! foreign keys only cascade when an item genuinely disappears.
 //!
 //! [`Provider::discover`]: super::Provider::discover
 
@@ -31,7 +31,7 @@ pub struct ScanDiff {
 
 impl ScanDiff {
     /// Whether the library actually moved. A scan that changed nothing should not wake the
-    /// index or the UI (spec §5.3).
+    /// index or the UI.
     #[must_use]
     pub fn is_empty(self) -> bool {
         self.added == 0 && self.updated == 0 && self.removed == 0
@@ -41,7 +41,7 @@ impl ScanDiff {
 /// Writes one provider's results, replacing everything previously known from that source.
 ///
 /// The whole scan lands in a single transaction, so a crash halfway through leaves the previous
-/// library intact rather than a half-replaced one (spec §14.2).
+/// library intact rather than a half-replaced one.
 pub fn apply_scan(
     db: &mut Database,
     source: &str,
@@ -72,8 +72,8 @@ fn write_scan(
     )?;
 
     // `icon_path` is coalesced rather than overwritten: artwork is extracted on its own
-    // schedule (spec §15.5), and a rescan that ran before the icon job finished must not throw
-    // away the icon the previous pass produced.
+    // schedule, and a rescan that ran before the icon job finished must not throw away the
+    // icon the previous pass produced.
     let mut update = tx.prepare(
         "UPDATE library_items SET
              source = ?2, kind = ?3, display_name = ?4, launch_target = ?5, launch_kind = ?6,
@@ -203,9 +203,8 @@ fn encode_metadata(metadata: &BTreeMap<String, String>) -> Option<String> {
 
 /// Reads every discovered item back, ignoring user overrides.
 ///
-/// This is what the in-memory index is built from at startup (T039). Overrides are applied a
-/// layer up, because the index needs to know both what was discovered and what the user
-/// changed about it.
+/// This is what the in-memory index is built from at startup. Overrides are applied a layer up,
+/// because the index needs to know both what was discovered and what the user changed about it.
 pub fn load_all(conn: &Connection) -> Result<Vec<LibraryItem>, DbError> {
     let mut statement = conn.prepare(
         "SELECT stable_id, source, kind, display_name, launch_target, launch_kind,
@@ -234,7 +233,7 @@ pub fn load_all(conn: &Connection) -> Result<Vec<LibraryItem>, DbError> {
             Some(item) => items.push(item),
             None => {
                 // A row written by a newer build, or hand-edited. Skipping it is better than
-                // failing the whole load and leaving search empty (spec §32).
+                // failing the whole load and leaving search empty.
                 warn!("skipped a library row this build cannot interpret");
             }
         }
@@ -291,7 +290,7 @@ impl StoredRow {
     }
 }
 
-/// Records the artwork extracted for an item (spec §15.5).
+/// Records the artwork extracted for an item.
 ///
 /// Separate from [`apply_scan`] because icons arrive long after the text results do, and the
 /// two must never be forced to wait for each other.
@@ -407,7 +406,7 @@ mod tests {
         assert_eq!(items[0].stable_id, "steam:730");
     }
 
-    /// One provider's scan must never touch another's rows (spec §32).
+    /// One provider's scan must never touch another's rows.
     #[test]
     fn a_scan_only_owns_its_own_source() {
         let mut db = database();
@@ -433,7 +432,7 @@ mod tests {
         assert_eq!(items[0].source, "epic");
     }
 
-    /// §6.4: rediscovery reruns constantly and must not be able to undo what the user chose.
+    /// Rediscovery reruns constantly and must not be able to undo what the user chose.
     #[test]
     fn user_overrides_and_aliases_survive_a_rescan() {
         let mut db = database();

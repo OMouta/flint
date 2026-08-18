@@ -1,7 +1,7 @@
-//! The normalized shape every discovery source produces (spec §4.1, §6.1).
+//! The normalized shape every discovery source produces.
 //!
 //! This lives in the wire crate because the same shape travels to the UI, but nothing here is
-//! specific to any launcher. That is the point of §35.6 and §35.7: Steam's `.acf` files, Epic's
+//! specific to any launcher. That is the whole point: Steam's `.acf` files, Epic's
 //! JSON manifests, and the Windows uninstall registry all collapse into one representation
 //! before anything downstream sees them, so adding a launcher never touches search, ranking, or
 //! the palette.
@@ -55,11 +55,11 @@ impl fmt::Display for ItemKind {
     }
 }
 
-/// How an item is started (spec §6.3).
+/// How an item is started.
 ///
-/// Each variant is an *officially supported* entry point for some class of software. The spec
-/// is explicit that Flint should not reach past a launcher to the game executable, because
-/// doing so breaks authentication, anti-cheat, updates, cloud saves, and DRM. Modeling the
+/// Each variant is an *officially supported* entry point for some class of software. Flint
+/// must not reach past a launcher to the game executable, because doing so breaks
+/// authentication, anti-cheat, updates, cloud saves, and DRM. Modeling the
 /// mechanism as a closed set is what keeps that from being a matter of discipline: a provider
 /// cannot express "run this exe directly" for something that needs a protocol URL without
 /// choosing the wrong variant on purpose.
@@ -80,8 +80,8 @@ pub enum LaunchTarget {
     /// ordinary websites — from the launch path's perspective they are the same operation.
     Url { url: String },
 
-    /// Activate a packaged app by its Application User Model ID (spec §6.3, "application
-    /// identity invocation"). The only correct way to start an MSIX/Store app.
+    /// Activate a packaged app by its Application User Model ID. The only correct way to start
+    /// an MSIX/Store app.
     AppIdentity { app_user_model_id: String },
 
     /// Invoke a `.lnk`. Launching the shortcut rather than its resolved target preserves the
@@ -112,11 +112,11 @@ impl LaunchTarget {
     }
 }
 
-/// Something that can be launched, and that search can surface (spec §4.1).
+/// Something that can be launched, and that search can surface.
 ///
 /// Only discovered facts live here. User overrides — rename, custom artwork, hidden, favorite,
 /// aliases — are stored separately and applied on read, because discovery reruns constantly and
-/// must never be able to clobber what the user chose (spec §6.4).
+/// must never be able to clobber what the user chose.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LibraryItem {
     /// Identity that survives a rescan, namespaced by provider: `steam:730`, `epic:9d2d0eb6…`.
@@ -133,7 +133,7 @@ pub struct LibraryItem {
     pub display_name: String,
     pub launch: LaunchTarget,
 
-    /// Cached artwork on disk, filled in asynchronously (spec §15.5). `None` means "not
+    /// Cached artwork on disk, filled in asynchronously. `None` means "not
     /// extracted yet or not available" — never a reason to withhold the item.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon_path: Option<String>,

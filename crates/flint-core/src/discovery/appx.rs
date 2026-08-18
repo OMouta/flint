@@ -1,9 +1,9 @@
-//! Packaged applications: AppX and MSIX (spec §6.1).
+//! Packaged applications: AppX and MSIX.
 //!
 //! Packaged apps have no executable a launcher can sensibly run. They are activated by
-//! Application User Model ID, which is what [`LaunchTarget::AppIdentity`] exists for — the
-//! "application identity invocation" §6.3 names. Reaching into `WindowsApps` for the binary
-//! would break the package's identity, its capabilities, and its update path.
+//! Application User Model ID, which is what [`LaunchTarget::AppIdentity`] exists for.
+//! Reaching into `WindowsApps` for the binary would break the package's identity, its
+//! capabilities, and its update path.
 //!
 //! Enumeration goes through the WinRT `PackageManager` rather than the registry. The registry
 //! layout under `ActivatableClasses` is undocumented and has changed between Windows releases;
@@ -95,7 +95,7 @@ pub fn entries() -> Result<Vec<PackageEntry>, DiscoveryError> {
 
     for package in packages {
         // A package can be removed while this iterates, and a malformed one can fail any of
-        // these calls. Neither is a reason to report the whole source as broken (spec §32).
+        // these calls. Neither is a reason to report the whole source as broken.
         let Ok(family_name) = package.Id().and_then(|id| id.FamilyName()) else {
             continue;
         };

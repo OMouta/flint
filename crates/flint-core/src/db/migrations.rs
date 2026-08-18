@@ -4,7 +4,7 @@
 //! database may already have applied it. Correcting a mistake means adding a new migration.
 //!
 //! `PRAGMA user_version` tracks progress. It lives in the database header and participates in
-//! transactions, so a migration and its version bump commit together or not at all (spec §14.2).
+//! transactions, so a migration and its version bump commit together or not at all.
 
 use rusqlite::Connection;
 use tracing::info;

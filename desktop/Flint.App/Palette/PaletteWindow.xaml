@@ -12,7 +12,7 @@
         </Grid.RowDefinitions>
 
         <!-- One tall input, no chrome. The palette's whole default state is a search field
-             and ranked results (spec §19.1), so nothing else earns a place here. -->
+             and ranked results, so nothing else earns a place here. -->
         <TextBox
             x:Name="SearchBox"
             Grid.Row="0"
@@ -33,7 +33,7 @@
             Visibility="Collapsed" />
 
         <!-- ItemsStackPanel virtualizes, which is what keeps a large library scrolling
-             smoothly (spec §15.5). SelectionMode Single: the palette has one focus point. -->
+             smoothly. SelectionMode Single: the palette has one focus point. -->
         <ListView
             x:Name="Results"
             Grid.Row="1"
@@ -64,7 +64,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- Stands in for artwork so text never waits on an icon (spec §15.5). -->
+                        <!-- Stands in for artwork so text never waits on an icon. -->
                         <Border
                             Grid.Column="0"
                             Width="32"

@@ -12,7 +12,7 @@ use crate::hotkey::{Activation, HotkeyRegistration};
 #[derive(Debug, Default)]
 pub struct CoreContext {
     /// `None` when registration failed. The palette then has no global shortcut, but every
-    /// other feature still works (spec §32).
+    /// other feature still works.
     hotkey: Option<HotkeyRegistration>,
 }
 
@@ -41,8 +41,8 @@ impl CoreContext {
 
     /// Raises the palette as though the hotkey had been pressed.
     ///
-    /// Spec §9.3 makes "presenting or activating the palette" a core responsibility, and it is
-    /// not always a key press that asks for it. Returns false when there is nothing listening.
+    /// Presenting the palette is a core responsibility, and it is not always a key press that
+    /// asks for it. Returns false when there is nothing listening.
     pub fn activate(&self) -> bool {
         let Some(sender) = self.activations_sender() else {
             return false;

@@ -11,13 +11,13 @@ namespace Flint.App.Palette;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Constructed once at startup and then shown and hidden. Spec §35.2 forbids the hot path from
-/// building anything: by the time the hotkey arrives this window already exists, is laid out,
-/// and only needs positioning and focus.
+/// Constructed once at startup and then shown and hidden. The hot path must not build anything:
+/// by the time the hotkey arrives this window already exists, is laid out, and only needs
+/// positioning and focus.
 /// </para>
 /// <para>
 /// Never appears in the taskbar or Alt+Tab. It is a transient surface, not a place the user
-/// navigates to (spec §20).
+/// navigates to.
 /// </para>
 /// </remarks>
 public sealed partial class PaletteWindow : Window
@@ -71,7 +71,7 @@ public sealed partial class PaletteWindow : Window
         _presenter.IsMaximizable = false;
         _presenter.IsMinimizable = false;
         // Games and full-screen apps sit above ordinary windows, so the palette has to be
-        // topmost to appear over them at all (spec §20).
+        // topmost to appear over them at all.
         _presenter.IsAlwaysOnTop = true;
         _appWindow.SetPresenter(_presenter);
 
@@ -83,11 +83,10 @@ public sealed partial class PaletteWindow : Window
         Title = "Flint";
 
         // Clicking away is a dismissal. Anything else would leave a topmost window stranded
-        // over whatever the user turned to instead (spec §20).
+        // over whatever the user turned to instead.
         Activated += OnActivated;
 
-        // Preview, so navigation keys are handled before the text box swallows them
-        // (spec §19.4).
+        // Preview, so navigation keys are handled before the text box swallows them.
         Root.PreviewKeyDown += OnPreviewKeyDown;
 
         SearchBox.TextChanged += OnQueryChanged;
@@ -106,7 +105,7 @@ public sealed partial class PaletteWindow : Window
     /// <remarks>
     /// Recorded rather than assumed: a palette that appears without focus looks like it is
     /// ignoring the keyboard, and that needs to show up in diagnostics rather than as a
-    /// mystery report (spec §23).
+    /// mystery report.
     /// </remarks>
     public bool FocusedOnLastShow { get; private set; }
 
@@ -121,7 +120,7 @@ public sealed partial class PaletteWindow : Window
     /// </summary>
     /// <remarks>
     /// Everything here is cheap by design: no construction, no layout pass over new content,
-    /// no I/O. Spec §15.1 treats the time from hotkey to visible as an acceptance criterion.
+    /// no I/O. The time from hotkey to visible is an acceptance criterion.
     /// </remarks>
     public void ShowPalette(ActivationLatency? latency = null)
     {
@@ -137,12 +136,12 @@ public sealed partial class PaletteWindow : Window
         // Three steps, because no single one is sufficient here. Show makes the window
         // visible, Activate is WinUI's own activation path, and SetForegroundWindow is what
         // actually moves input focus across processes — the core grants us the right to call
-        // it just before publishing the activation (spec §20).
+        // it just before publishing the activation.
         Activate();
         FocusedOnLastShow = Interop.Focus(Handle);
 
         // Focus the field rather than the window, so the first keystroke is text rather than
-        // something the shell has to route (spec §19.4).
+        // something the shell has to route.
         SearchBox.Focus(FocusState.Programmatic);
         SearchBox.SelectAll();
 
@@ -163,8 +162,8 @@ public sealed partial class PaletteWindow : Window
         IsShown = false;
         _appWindow.Hide();
 
-        // The next invocation starts fresh. Spec §20 says query state is preserved only where
-        // that is deliberately designed, and the default state is empty (spec §19.1).
+        // The next invocation starts fresh. Query state is preserved only where that is
+        // deliberately designed, and the default state is empty.
         SearchBox.Text = string.Empty;
         SetResults([]);
 
@@ -184,9 +183,9 @@ public sealed partial class PaletteWindow : Window
 
     /// <summary>Raised when the query changes, debounced by nothing — the core ranks fast.</summary>
     /// <remarks>
-    /// No debounce on purpose: spec §15.2 budgets local search at under 10 ms, so throttling
-    /// would add latency to hide a problem that should not exist. If remote providers ever make
-    /// this expensive, they stream in behind local results rather than delaying them (§5.4).
+    /// No debounce on purpose: local search is budgeted at under 10 ms, so throttling would add
+    /// latency to hide a problem that should not exist. If remote providers ever make this
+    /// expensive, they stream in behind local results rather than delaying them.
     /// </remarks>
     public event EventHandler<string>? QueryChanged;
 
@@ -195,8 +194,8 @@ public sealed partial class PaletteWindow : Window
     /// </summary>
     /// <remarks>
     /// Selection resets to the top rather than trying to follow the previously selected item.
-    /// Spec §19.4 asks for predictable selection across typing, and "the best match is
-    /// selected" is easier to rely on than a rule that sometimes keeps a stale row.
+    /// Selection should be predictable across typing, and "the best match is selected" is
+    /// easier to rely on than a rule that sometimes keeps a stale row.
     /// </remarks>
     public void SetResults(IReadOnlyList<PaletteResult> results)
     {
@@ -242,14 +241,14 @@ public sealed partial class PaletteWindow : Window
         switch (args.Key)
         {
             case Windows.System.VirtualKey.Escape:
-                // Escape steps backward, and from the default state backward is closed
-                // (spec §19.4). Nested views take this over when they exist (T088).
+                // Escape steps backward, and from the default state backward is closed.
+                // Nested views will take this over once they exist.
                 args.Handled = true;
                 HidePalette();
                 break;
 
             // Up and Down move the selection while the caret stays in the search field, so the
-            // user never has to leave the text box to choose a result (spec §19.4).
+            // user never has to leave the text box to choose a result.
             case Windows.System.VirtualKey.Down:
                 args.Handled = MoveSelection(1);
                 break;
@@ -299,7 +298,7 @@ public sealed partial class PaletteWindow : Window
     private void Invoke(PaletteResult result)
     {
         // Hidden first: the palette's job is done the moment the action starts, and leaving it
-        // on screen during a launch would look like it had not registered the press (spec §37).
+        // on screen during a launch would look like it had not registered the press.
         HidePalette();
         ResultInvoked?.Invoke(this, result);
     }
@@ -309,8 +308,8 @@ public sealed partial class PaletteWindow : Window
     /// </summary>
     /// <remarks>
     /// The foreground window decides, falling back to the pointer, then to the primary display.
-    /// Spec §20 allows either rule; the foreground window is the better default because the
-    /// palette is usually summoned while working in something, and the pointer often sits
+    /// Either rule works; the foreground window is the better default because the palette is
+    /// usually summoned while working in something, and the pointer often sits
     /// somewhere the user is not looking.
     /// </remarks>
     private void PositionOnActiveDisplay()
@@ -319,7 +318,7 @@ public sealed partial class PaletteWindow : Window
         var work = display.WorkArea;
 
         // Sizing happens per-show rather than once: the palette can move between displays with
-        // different scaling, and a window sized for 100% would be half-size at 200% (spec §23).
+        // different scaling, and a window sized for 100% would be half-size at 200%.
         var scale = Interop.ScaleOf(Handle);
         var width = (int)Math.Round(LogicalWidth * scale);
         var height = (int)Math.Round(ContentHeight() * scale);

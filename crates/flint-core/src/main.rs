@@ -1,7 +1,7 @@
 //! Flint core: the background process that owns system behavior and product state.
 //!
-//! This process stays alive for the whole session (spec §9.3), so the entry point does as
-//! little as possible and hands off to the library.
+//! This process stays alive for the whole session, so the entry point does as little as
+//! possible and hands off to the library.
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -22,7 +22,7 @@ use tracing::{error, info, warn};
 const EXIT_ALREADY_RUNNING: u8 = 2;
 
 /// Overrides the palette shortcut, so a test can use a combination that will not disturb the
-/// desktop it runs on. Replaced by a stored setting in T058.
+/// desktop it runs on. Replaced by a stored setting once settings exist.
 const HOTKEY_ENV: &str = "FLINT_HOTKEY";
 
 fn configured_hotkey() -> Hotkey {
@@ -43,8 +43,8 @@ fn configured_hotkey() -> Hotkey {
 /// Extracts artwork for newly discovered items, after each scan that changed something.
 ///
 /// Deliberately downstream of storage rather than part of it: by the time this runs the items
-/// are already in the database and already searchable, so §15.5's "artwork must not block text"
-/// holds by construction instead of by care.
+/// are already in the database and already searchable, so "artwork must not block text" holds
+/// by construction instead of by care.
 async fn extract_artwork_after_scans(
     mut reports: tokio::sync::broadcast::Receiver<discovery::ScanReport>,
     database: SharedDatabase,
@@ -119,8 +119,8 @@ async fn run(paths: &AppPaths, database: Database) -> ExitCode {
     );
 
     // A shortcut the user cannot register is worth reporting but not worth refusing to start
-    // over: everything except palette activation still works (spec §32). The configurable
-    // source becomes settings in T058; until then it is the default or the env override.
+    // over: everything except palette activation still works. The configurable
+    // source becomes a stored setting later; until then it is the default or the env override.
     let hotkey = match HotkeyRegistration::register(configured_hotkey()) {
         Ok(registration) => Some(registration),
         Err(error) => {
@@ -133,14 +133,14 @@ async fn run(paths: &AppPaths, database: Database) -> ExitCode {
 
     let database = flint_core::db::shared(database);
 
-    // Discovery starts after the core is otherwise ready and runs in the background from there
-    // (spec §15.4): the palette is usable while the first scan is still going.
+    // Discovery starts after the core is otherwise ready and runs in the background from
+    // there: the palette is usable while the first scan is still going.
     let (discovery, scheduler) =
         discovery::spawn_scheduler(ProviderRegistry::with_defaults(), Arc::clone(&database));
     tokio::spawn(scheduler);
 
     // Held for the life of the process: dropping this stops watching, and the library would
-    // then only refresh on the hourly backstop pass (spec §5.3).
+    // then only refresh on the hourly backstop pass.
     let _watchers = discovery::watch::spawn(
         discovery::default_providers()
             .iter()
@@ -154,7 +154,7 @@ async fn run(paths: &AppPaths, database: Database) -> ExitCode {
         IconCache::new(&paths.cache_dir()),
     ));
 
-    // Subsystems are attached here as they land: the search index (T039).
+    // Subsystems such as the search index are attached here as they land.
     let result = ipc::serve(ServerConfig::from_env(), context, async {
         let reason = shutdown::wait_for_signal().await;
         info!(%reason, "shutdown requested");

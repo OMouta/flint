@@ -62,7 +62,7 @@ public sealed class HotkeyTests
         using var deadline = new CancellationTokenSource(Timeout);
 
         // Two cores, the second of which cannot claim the shortcut the first holds. The second
-        // must still serve everything else (spec §32).
+        // must still serve everything else.
         using var holder = CoreProcess.Start("holder", TestHotkey);
         await using var holderClient = new FlintClient(OptionsFor(holder));
         await holderClient.InvokeAsync<CoreInfo>("core.info", ct: deadline.Token);

@@ -1,4 +1,4 @@
-//! Global hotkey registration (spec §9.3).
+//! Global hotkey registration.
 //!
 //! `RegisterHotKey` delivers `WM_HOTKEY` to the message queue of the thread that registered it,
 //! so this owns a dedicated thread running a message loop. Passing a null window means no
@@ -54,7 +54,7 @@ pub struct Activation {
     /// Performance-counter reading taken as early as possible after the press.
     ///
     /// The counter is system-wide, so the UI process can subtract this from its own reading and
-    /// get a genuine cross-process latency rather than two unrelated clocks (spec §24).
+    /// get a genuine cross-process latency rather than two unrelated clocks.
     pub qpc: i64,
 }
 
@@ -72,7 +72,7 @@ impl HotkeyRegistration {
     ///
     /// Reports [`HotkeyError::AlreadyTaken`] when another application owns the combination,
     /// which is the common case for `Win+`-based shortcuts and needs to reach the user as a
-    /// specific message rather than a generic failure (spec §18).
+    /// specific message rather than a generic failure.
     pub fn register(hotkey: Hotkey) -> Result<Self, HotkeyError> {
         let (ready_tx, ready_rx) = std_mpsc::channel::<Result<u32, HotkeyError>>();
         let (activations, _) = broadcast::channel(ACTIVATION_BUFFER);
@@ -114,7 +114,7 @@ impl HotkeyRegistration {
         self.hotkey
     }
 
-    /// The publishing side, used to raise the palette without a key press (spec §9.3).
+    /// The publishing side, used to raise the palette without a key press.
     pub(crate) fn sender(&self) -> &broadcast::Sender<Activation> {
         &self.activations
     }
@@ -251,8 +251,7 @@ fn modifiers_of(hotkey: Hotkey) -> HOT_KEY_MODIFIERS {
 ///
 /// The counter is shared by every process on the machine, so a reading taken in the core is
 /// directly comparable to one taken in the UI. Two independent wall clocks would not be, and
-/// that comparability is the whole reason an honest hotkey-to-visible number is possible
-/// (spec §24).
+/// that comparability is the whole reason an honest hotkey-to-visible number is possible.
 #[must_use]
 pub fn now_qpc() -> i64 {
     let mut counter = 0i64;

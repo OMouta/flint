@@ -1,4 +1,4 @@
-//! Battle.net (spec §6.2).
+//! Battle.net.
 //!
 //! Blizzard's own product database is an undocumented binary format that has changed shape more
 //! than once, so this reads the uninstall registry instead: every Battle.net product registers
@@ -7,7 +7,7 @@
 //!
 //! Titles launch through `battlenet://<product code>`, which the client registers as a protocol
 //! handler. That is the mechanism Blizzard's own web "Play" buttons use, and it keeps the
-//! client's update, entitlement, and anti-cheat path intact (spec §6.3).
+//! client's update, entitlement, and anti-cheat path intact.
 //!
 //! **Unverified against a real install.** No machine used during development had Battle.net, so
 //! the registry shape here is from Blizzard's documented uninstall command and the launcher's
@@ -183,7 +183,7 @@ mod tests {
     }
 
     /// On a machine without Battle.net this asserts the graceful path; on one with it, that
-    /// every item launches through the client (spec §6.3).
+    /// every item launches through the client.
     #[test]
     fn discovery_either_finds_launchable_titles_or_reports_itself_unavailable() {
         match BattleNetProvider::new().discover() {

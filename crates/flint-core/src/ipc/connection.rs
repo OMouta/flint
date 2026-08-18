@@ -1,8 +1,7 @@
 //! One client connection: handshake, then messages until the peer leaves.
 //!
-//! Requests are handled concurrently rather than one at a time. Spec §5.4 requires local
-//! results not to wait behind a slow provider, and a serial loop would make exactly that
-//! failure mode structural.
+//! Requests are handled concurrently rather than one at a time. Local results must not wait
+//! behind a slow provider, and a serial loop would make exactly that failure mode structural.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

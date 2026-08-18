@@ -1,4 +1,4 @@
-//! GOG (spec §6.2).
+//! GOG.
 //!
 //! GOG registers each installed game under `HKLM\SOFTWARE\GOG.com\Games\<product id>` with the
 //! title, the install path, and the executable — the most complete registration of any launcher
@@ -8,7 +8,7 @@
 //! it is not. That fallback is not a bypass: GOG games are DRM-free by policy and their
 //! installers create desktop shortcuts to the executable, so running it directly is a supported
 //! way to start them. When Galaxy is present it still gets to do the launching, because that is
-//! what keeps playtime tracking, cloud saves, and the overlay working (spec §6.3).
+//! what keeps playtime tracking, cloud saves, and the overlay working.
 //!
 //! **Unverified against a real install.** No machine used during development had GOG, so the
 //! value names here come from GOG's documented registry layout rather than from observation.

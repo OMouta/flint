@@ -1,14 +1,14 @@
-//! Ubisoft Connect (spec §6.2).
+//! Ubisoft Connect.
 //!
 //! Ubisoft registers one key per installed title under
 //! `HKLM\SOFTWARE\Ubisoft\Launcher\Installs\<game id>`, holding the install directory. The key
 //! name is the launcher's own game id, which is what `uplay://launch/<id>/0` takes — the
 //! protocol Ubisoft's own shortcuts use, and the one that keeps Connect's overlay, cloud saves,
-//! and update path intact (spec §6.3).
+//! and update path intact.
 //!
 //! The registry records no display name, so it comes from the install directory. That is
-//! usually the title spelled out (`Assassin's Creed Odyssey`) and occasionally not; §6.4 lets
-//! the user rename, and a plausible name is worth more than no item.
+//! usually the title spelled out (`Assassin's Creed Odyssey`) and occasionally not; the user
+//! can rename it, and a plausible name is worth more than no item.
 
 use std::path::PathBuf;
 

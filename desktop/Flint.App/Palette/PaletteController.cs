@@ -8,7 +8,7 @@ namespace Flint.App.Palette;
 /// Connects the core's hotkey to the palette window.
 /// </summary>
 /// <remarks>
-/// The core owns the shortcut and the UI owns the window (spec §9.1, §9.3). This is the seam:
+/// The core owns the shortcut and the UI owns the window. This is the seam:
 /// it subscribes to activations and shows the palette, and keeps doing so across core restarts
 /// because the client reconnects underneath it.
 /// </remarks>
@@ -51,7 +51,7 @@ public sealed class PaletteController : IAsyncDisposable
     /// <remarks>
     /// A dropped subscription is retried rather than surfaced: the core restarting is ordinary,
     /// and a palette that silently stopped responding to its shortcut would be a much worse
-    /// failure than a brief gap (spec §32).
+    /// failure than a brief gap.
     /// </remarks>
     private async Task ObserveActivationsAsync(CancellationToken ct)
     {

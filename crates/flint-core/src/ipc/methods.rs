@@ -1,7 +1,7 @@
 //! Method dispatch.
 //!
-//! The core exposes domain-level operations rather than implementation details (spec §9.2), so
-//! this table stays small and each entry means something to the product.
+//! The core exposes domain-level operations rather than implementation details, so this table
+//! stays small and each entry means something to the product.
 
 use flint_proto::ipc::{ErrorCode, ProtocolError};
 use serde_json::{Value, json};
@@ -13,7 +13,7 @@ use crate::context::CoreContext;
 /// How many events can queue for one subscriber before the oldest is dropped.
 const EVENT_BUFFER: usize = 8;
 
-/// Palette activation budget in milliseconds (spec §15.1).
+/// Palette activation budget in milliseconds.
 const PALETTE_BUDGET_MS: f64 = 100.0;
 
 /// What a method produces.
@@ -50,7 +50,7 @@ fn ping(_params: Value) -> Value {
     json!({ "pong": true })
 }
 
-/// What the core is and how it is configured, for the diagnostics page (spec §23).
+/// What the core is and how it is configured, for the diagnostics page.
 fn core_info(ctx: &CoreContext) -> Value {
     json!({
         "version": env!("CARGO_PKG_VERSION"),
@@ -62,7 +62,7 @@ fn core_info(ctx: &CoreContext) -> Value {
 /// Streams a message every time the global hotkey is pressed.
 ///
 /// This is how the palette learns it should appear: the core owns the shortcut, the UI owns the
-/// window, and this subscription is the seam between them (spec §9.3, §9.4).
+/// window, and this subscription is the seam between them.
 fn palette_activations(ctx: &CoreContext, params: Value) -> Result<MethodOutcome, ProtocolError> {
     let mut activations = ctx.subscribe_activations().ok_or_else(|| {
         ProtocolError::new(
@@ -86,7 +86,7 @@ fn palette_activations(ctx: &CoreContext, params: Value) -> Result<MethodOutcome
                     // Windows only lets the process that owns the foreground, or one it has
                     // granted permission, raise a window. The key press arrives here, not in
                     // the UI, so without this handoff the palette would appear behind whatever
-                    // the user was using (spec §20).
+                    // the user was using.
                     if let Some(pid) = subscriber_pid {
                         crate::foreground::grant_to(pid);
                     }
@@ -114,10 +114,9 @@ fn palette_activations(ctx: &CoreContext, params: Value) -> Result<MethodOutcome
 
 /// Raises the palette without a key press.
 ///
-/// Spec §9.3 puts "presenting or activating the palette" in the core, and a hotkey is only one
-/// way to ask. Spec §20 also warns that a programmatic activation must not steal focus
-/// unexpectedly, which is why this goes through the same path a real press does rather than
-/// reaching into the window directly.
+/// Presenting the palette belongs to the core, and a hotkey is only one way to ask. A
+/// programmatic activation must not steal focus unexpectedly, which is why this goes through
+/// the same path a real press does rather than reaching into the window directly.
 fn palette_activate(ctx: &CoreContext) -> Result<MethodOutcome, ProtocolError> {
     if !ctx.activate() {
         return Err(ProtocolError::new(
@@ -132,7 +131,7 @@ fn palette_activate(ctx: &CoreContext) -> Result<MethodOutcome, ProtocolError> {
 /// Records how long the palette took to appear.
 ///
 /// The UI measures this because only it knows when the window was actually on screen, but the
-/// core logs it so there is one place to look when the palette feels slow (spec §23, §24).
+/// core logs it so there is one place to look when the palette feels slow.
 fn palette_report_latency(params: Value) -> Result<MethodOutcome, ProtocolError> {
     let visible_us = params.get("hotkey_to_visible_us").and_then(Value::as_u64);
     let ready_us = params
@@ -148,8 +147,8 @@ fn palette_report_latency(params: Value) -> Result<MethodOutcome, ProtocolError>
 
     let total_ms = (visible_us + ready_us) as f64 / 1000.0;
 
-    // Spec §15.1 makes this a budget, not a statistic, so exceeding it is a warning rather than
-    // another line of trivia in the log.
+    // This is a budget, not a statistic, so exceeding it is a warning rather than another line
+    // of trivia in the log.
     if total_ms > PALETTE_BUDGET_MS {
         warn!(
             hotkey_to_visible_us = visible_us,

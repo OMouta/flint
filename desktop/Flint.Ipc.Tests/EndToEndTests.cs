@@ -64,7 +64,7 @@ public sealed class EndToEndTests
         var before = await client.InvokeAsync<PingResult>("ping", ct: deadline.Token);
         Assert.True(before.Pong);
 
-        // Hard kill: the core dying unexpectedly is the case the UI must survive (spec §32).
+        // Hard kill: the core dying unexpectedly is the case the UI must survive.
         core.Kill();
         await WaitForDisconnectAsync(client, deadline.Token);
 
@@ -83,8 +83,8 @@ public sealed class EndToEndTests
     {
         using var deadline = Deadline();
 
-        // The UI may well launch first at login (spec §15.4), so a missing core at startup is
-        // an ordinary state rather than a failure.
+        // The UI may well launch first at login, so a missing core at startup is an ordinary
+        // state rather than a failure.
         using var core = CoreProcess.Start("late");
         core.Kill();
 

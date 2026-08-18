@@ -76,7 +76,7 @@ pub fn has_extension(path: &Path, extension: &str) -> bool {
 /// Several launchers record no display name at all and the install directory is the only human
 /// signal available — `Assassins Creed Odyssey`, `RocketLeague`. This unpacks the common
 /// separators and splits runs of camel case, and deliberately does not try to be clever beyond
-/// that: a wrong guess is more annoying than an unpolished one, and §6.4 lets the user rename.
+/// that: a wrong guess is more annoying than an unpolished one, and the user can rename.
 pub fn readable_name(raw: &str) -> String {
     let spaced = raw.replace(['_', '-'], " ");
     let mut out = String::with_capacity(spaced.len());

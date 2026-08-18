@@ -1,9 +1,8 @@
 -- Initial schema: the library, user overrides on it, aliases, usage history, and settings.
 --
 -- Discovered facts and user edits are deliberately kept in separate tables. Discovery reruns
--- constantly and rewrites what it finds; a user's rename, artwork, or alias must survive that
--- (spec §6.4). Merging them into one table would make every rediscovery a chance to clobber
--- user intent.
+-- constantly and rewrites what it finds; a user's rename, artwork, or alias must survive that.
+-- Merging them into one table would make every rediscovery a chance to clobber user intent.
 --
 -- Times are Unix milliseconds UTC. STRICT tables are used throughout so a type mistake fails
 -- at write time rather than surfacing as a confusing read much later.
@@ -16,13 +15,13 @@ CREATE TABLE library_items (
     stable_id     TEXT    NOT NULL UNIQUE,
 
     -- Which provider found it: 'steam', 'epic', 'start_menu', 'manual', and so on. Left
-    -- unconstrained because launchers get added often (spec §6.2).
+    -- unconstrained because launchers get added often.
     source        TEXT    NOT NULL,
 
     kind          TEXT    NOT NULL CHECK (kind IN ('game', 'application', 'website', 'utility')),
     display_name  TEXT    NOT NULL,
 
-    -- Executable path, protocol URL, or application identity, depending on source (spec §6.3).
+    -- Executable path, protocol URL, or application identity, depending on source.
     launch_target TEXT    NOT NULL,
     launch_args   TEXT,
     working_dir   TEXT,
@@ -50,7 +49,7 @@ CREATE TABLE library_item_overrides (
     favorite        INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1)),
     hidden          INTEGER NOT NULL DEFAULT 0 CHECK (hidden IN (0, 1)),
 
-    -- Manual ranking nudge (spec §5.2). Positive lifts, negative buries.
+    -- Manual ranking nudge. Positive lifts, negative buries.
     priority        INTEGER NOT NULL DEFAULT 0,
 
     updated_at      INTEGER NOT NULL
@@ -58,7 +57,7 @@ CREATE TABLE library_item_overrides (
 
 CREATE INDEX library_item_overrides_favorite ON library_item_overrides (favorite) WHERE favorite = 1;
 
--- User-defined search terms (spec §4.5). NOCASE because nobody types 'valo' expecting case
+-- User-defined search terms. NOCASE because nobody types 'valo' expecting case
 -- to matter.
 CREATE TABLE aliases (
     id              INTEGER PRIMARY KEY,
@@ -71,7 +70,7 @@ CREATE UNIQUE INDEX aliases_alias ON aliases (alias);
 CREATE INDEX aliases_library_item ON aliases (library_item_id);
 
 -- One row per launch. Raw events rather than a running count, so the ranking decay curve can
--- be retuned later without having thrown the underlying data away (spec §5.2).
+-- be retuned later without having thrown the underlying data away.
 CREATE TABLE usage_events (
     id              INTEGER PRIMARY KEY,
     library_item_id INTEGER NOT NULL REFERENCES library_items (id) ON DELETE CASCADE,

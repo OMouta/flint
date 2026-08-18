@@ -10,7 +10,7 @@ namespace Flint.App;
 /// <remarks>
 /// Starts with no visible window. Flint's UI lives in the background waiting for a shortcut,
 /// so showing something at launch would be wrong — the configuration window is opened
-/// deliberately, and arrives in T053.
+/// deliberately, and lands later.
 /// </remarks>
 [System.Diagnostics.CodeAnalysis.SuppressMessage(
     "Microsoft.Design",
@@ -30,8 +30,8 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        // Built now, not on the hotkey. Spec §35.2 makes this structural: the hot path may
-        // only show a window that already exists.
+        // Built now, not on the hotkey. This is structural: the hot path may only show a
+        // window that already exists.
         _palette = new PaletteWindow();
 
         _client = new FlintClient(FlintClientOptions.FromEnvironment());

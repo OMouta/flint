@@ -1,7 +1,7 @@
 //! Hotkey description.
 //!
 //! Lives in the wire contract because the configuration UI edits it, the core registers it, and
-//! settings persist it — all three need the same notion of what `Ctrl+Space` means (spec §18).
+//! settings persist it — all three need the same notion of what `Ctrl+Space` means.
 //!
 //! The text form is what a user sees and what settings store: modifiers then key, joined by
 //! `+`, e.g. `Ctrl+Space`, `Ctrl+Shift+P`, `Win+F12`.

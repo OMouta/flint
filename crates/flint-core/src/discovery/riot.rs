@@ -1,4 +1,4 @@
-//! Riot Games (spec §6.2).
+//! Riot Games.
 //!
 //! Riot's installer writes a metadata directory per installed product and patchline, named
 //! `<product>.<patchline>` — `valorant.live`, `league_of_legends.pbe`. A `.ok` marker file
@@ -8,7 +8,7 @@
 //! Everything launches through `RiotClientServices.exe --launch-product=… --launch-patchline=…`,
 //! the same command Riot's own shortcuts use. For VALORANT this is not a preference: the game
 //! requires the Vanguard anti-cheat driver, which the client is responsible for bringing up.
-//! Running `VALORANT.exe` directly is the exact failure §6.3 warns about.
+//! Running `VALORANT.exe` directly bypasses that, and the game refuses to start.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -301,7 +301,7 @@ mod tests {
                     .parent()
                     .map(|dir| dir.to_string_lossy().into_owned()),
             },
-            "§6.3: VALORANT needs the client to bring up Vanguard before the game starts"
+            "VALORANT needs the client to bring up Vanguard before the game starts"
         );
     }
 

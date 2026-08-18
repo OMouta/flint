@@ -1,8 +1,8 @@
-//! Noticing installs and uninstalls as they happen (spec §5.3, §9.2).
+//! Noticing installs and uninstalls as they happen.
 //!
 //! The scheduler's backstop pass is an hour apart, which is fine as a safety net and useless as
 //! a user experience: a game installed two minutes ago should be in the palette. Watching the
-//! places providers read closes that gap without polling, so §15.3's idle budget survives.
+//! places providers read closes that gap without polling, so the idle budget survives.
 //!
 //! Every signal here does the same thing — ask the scheduler for a scan. It does not matter
 //! which watcher fired: the scheduler debounces a burst into one pass, a pass takes about a
@@ -190,8 +190,7 @@ fn watch_directories(
 /// A thread waiting on registry change notifications.
 ///
 /// One thread for every key rather than one per key: `WaitForMultipleObjects` handles the whole
-/// set, so idle cost is a single blocked thread regardless of how many launchers are installed
-/// (spec §15.3).
+/// set, so idle cost is a single blocked thread regardless of how many launchers are installed.
 #[derive(Debug)]
 struct RegistryWatcher {
     stop: Arc<OwnedEvent>,
@@ -345,7 +344,7 @@ fn registry_loop(
             .filter(|index| *index < handles.len())
         else {
             // Abandoned or failed. Nothing useful to retry, and spinning would burn the idle
-            // budget §15.3 protects.
+            // CPU budget.
             warn!(code = signalled.0, "registry watching stopped unexpectedly");
             return;
         };

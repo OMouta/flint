@@ -1,4 +1,4 @@
-//! Start menu shortcuts (spec §6.1).
+//! Start menu shortcuts.
 //!
 //! The Start menu is the closest thing Windows has to a curated list of "things the user
 //! installed and might want to run", which makes it the broadest single source in the product.
@@ -27,8 +27,8 @@ const MAX_DEPTH: usize = 8;
 /// Shortcut names that are never what someone means to launch.
 ///
 /// Matched as substrings against the lowercased name. Deliberately short: the Start menu is
-/// noisy, but a filter that guesses wrong hides an application the user does want, and §6.4
-/// already lets them hide things themselves.
+/// noisy, but a filter that guesses wrong hides an application the user does want, and they
+/// can already hide things themselves.
 const NOISE: &[&str] = &[
     "uninstall",
     "uninstaller",

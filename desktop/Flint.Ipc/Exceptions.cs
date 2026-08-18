@@ -33,7 +33,7 @@ public sealed class FlintCallException : FlintIpcException
 /// </summary>
 /// <remarks>
 /// Retryable by nature: the client reconnects on its own, so the caller usually just needs to
-/// try again rather than surface anything to the user (spec §32).
+/// try again rather than surface anything to the user.
 /// </remarks>
 public sealed class FlintDisconnectedException : FlintIpcException
 {

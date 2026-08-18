@@ -7,9 +7,9 @@ namespace Flint.App.Palette;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Spec §15.1 makes this an acceptance criterion, not a statistic, so it is measured on every
-/// activation rather than sampled during a profiling session. Regressions should be obvious
-/// before release (spec §24).
+/// This is an acceptance criterion, not a statistic, so it is measured on every activation
+/// rather than sampled during a profiling session. Regressions should be obvious before
+/// release.
 /// </para>
 /// <para>
 /// The core stamps the press with <c>QueryPerformanceCounter</c>. <see cref="Stopwatch"/> reads

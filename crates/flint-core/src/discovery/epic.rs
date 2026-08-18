@@ -1,12 +1,11 @@
-//! Epic Games (spec §6.2).
+//! Epic Games.
 //!
 //! The Epic launcher writes one JSON manifest per installed title into a shared directory, and
-//! that directory is the whole source — no registry, no network, so §35.5's offline requirement
-//! holds.
+//! that directory is the whole source — no registry, no network, so this works offline.
 //!
 //! Titles launch through `com.epicgames.launcher://apps/<namespace>:<catalog item>:<app name>`.
 //! The triple is what Epic's own shortcuts use; the launcher resolves it, handles entitlement
-//! and updates, and starts the game. §6.3 rules out running `LaunchExecutable` directly for
+//! and updates, and starts the game. Running `LaunchExecutable` directly is ruled out for
 //! exactly those reasons.
 
 use std::path::{Path, PathBuf};
@@ -31,7 +30,7 @@ const GAME_CATEGORY: &str = "games";
 /// The fields this build reads from a `.item` manifest.
 ///
 /// Deserializing a subset on purpose: Epic adds fields regularly, and a strict shape would turn
-/// every launcher update into a broken provider (spec §6.2).
+/// every launcher update into a broken provider.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct Manifest {
@@ -103,7 +102,7 @@ impl Provider for EpicProvider {
                 Ok(Some(item)) => items.push(item),
                 Ok(None) => {}
                 // One manifest Epic wrote in a shape this build does not know must not hide
-                // the rest of the library (spec §32).
+                // the rest of the library.
                 Err(error) => {
                     warn!(manifest = %path.display(), %error, "skipped an unreadable Epic manifest");
                 }
@@ -264,7 +263,7 @@ mod tests {
             LaunchTarget::Url {
                 url: "com.epicgames.launcher://apps/0584d2013f0149a791e7b9bad0eec102%3A6e563a2c0f5f46e3b4e88b5f4ed50cca%3A9d2d0eb64d5c44529cece33fe2a46482?action=launch&silent=true".to_owned()
             },
-            "§6.3: the launcher owns entitlement and updates, so it must do the launching"
+            "the launcher owns entitlement and updates, so it must do the launching"
         );
         assert_eq!(
             items[0]
@@ -324,7 +323,7 @@ mod tests {
         assert!(fixture.discover().expect("should succeed").is_empty());
     }
 
-    /// §6.2: Epic adds fields to these manifests regularly; unknown ones must be ignored.
+    /// Epic adds fields to these manifests regularly; unknown ones must be ignored.
     #[test]
     fn unknown_fields_do_not_break_a_manifest() {
         let fixture = Fixture::new("forward-compat");

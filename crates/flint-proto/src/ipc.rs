@@ -8,7 +8,7 @@
 //!
 //! JSON is the starting point rather than a compact binary format: the traffic here is
 //! low-frequency control messages, and being able to read a capture during development is
-//! worth more than the bytes saved. Spec §10.2 expects the encoding to evolve — that is what
+//! worth more than the bytes saved. The encoding is expected to evolve — that is what
 //! [`crate::PROTOCOL_VERSION`] and the handshake exist for.
 //!
 //! # Conversation
@@ -24,7 +24,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Named pipe the core listens on (spec §34).
+/// Named pipe the core listens on.
 pub const PIPE_NAME: &str = r"\\.\pipe\flint-core";
 
 /// Largest accepted frame. Generous for a result page, far below anything that threatens the
@@ -43,7 +43,7 @@ pub struct RequestId(pub u64);
 pub struct ClientHello {
     /// The protocol the client was built against.
     pub protocol_version: u32,
-    /// Who is connecting. Recorded in logs to make diagnostics legible (spec §23).
+    /// Who is connecting. Recorded in logs to make diagnostics legible.
     pub client_name: String,
     pub client_version: String,
 }
@@ -96,10 +96,10 @@ pub enum ServerMessage {
     Completed { id: RequestId },
 }
 
-/// A structured failure (spec §10.1).
+/// A structured failure.
 ///
 /// `code` is for the client's control flow; `message` is for logs and diagnostics. Neither
-/// should ever carry a secret (spec §23).
+/// should ever carry a secret.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProtocolError {
     pub code: ErrorCode,
@@ -143,9 +143,9 @@ pub enum ErrorCode {
     InvalidParams,
     /// The client cancelled, and the work had not already finished.
     Cancelled,
-    /// The caller lacks a required permission (spec §11.5).
+    /// The caller lacks a required permission.
     PermissionDenied,
-    /// A subsystem the method needs is not currently available. Retryable (spec §32).
+    /// A subsystem the method needs is not currently available. Retryable.
     Unavailable,
     /// An unexpected failure in the core. Details go to the log, not the client.
     Internal,

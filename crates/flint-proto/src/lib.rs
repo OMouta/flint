@@ -1,7 +1,7 @@
 //! Wire contract between the Flint core and the native UI.
 //!
 //! Everything here is serialized across a process boundary, so it must stay free of
-//! Rust-specific representations (spec §10.2) and must not reach into core internals.
+//! Rust-specific representations and must not reach into core internals.
 
 pub mod hotkey;
 pub mod ipc;
@@ -10,13 +10,13 @@ pub mod library;
 /// Version of the internal IPC protocol this build speaks.
 ///
 /// Bumped when the wire contract changes in a way older clients cannot handle. Deliberately
-/// separate from the application release version and the extension SDK version (spec §31).
+/// separate from the application release version and the extension SDK version.
 pub const PROTOCOL_VERSION: u32 = 1;
 
 /// Oldest protocol version this build still accepts.
 ///
 /// Raising this drops support for clients that have not been updated, so it moves only when
-/// keeping the old shape alive costs more than the compatibility is worth (spec §10.3).
+/// keeping the old shape alive costs more than the compatibility is worth.
 pub const MIN_PROTOCOL_VERSION: u32 = 1;
 
 // Caught at build time rather than by a test, because an inverted range would make

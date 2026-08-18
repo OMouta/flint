@@ -1,7 +1,7 @@
 //! Filesystem locations Flint owns.
 //!
 //! Everything lives under a single root so an uninstall has one place to remove and a support
-//! request has one place to look (spec §17.2, §23).
+//! request has one place to look.
 
 use std::env;
 use std::io;
@@ -53,8 +53,8 @@ impl AppPaths {
         &self.root
     }
 
-    /// User-editable configuration files. Ordinary settings live in the database instead
-    /// (spec §14); this is for the cases where a file is genuinely the better format.
+    /// User-editable configuration files. Ordinary settings live in the database instead; this
+    /// is for the cases where a file is genuinely the better format.
     pub fn config_dir(&self) -> PathBuf {
         self.root.join("config")
     }
