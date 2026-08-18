@@ -9,6 +9,8 @@
 //! entry is the effective view: an override's name wins over the discovered one, aliases are
 //! attached, and nothing downstream has to remember to apply either.
 
+pub mod update;
+
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
@@ -88,7 +90,7 @@ impl SearchIndex {
     pub fn build(conn: &Connection) -> Result<Self, DbError> {
         let mut index = Self::default();
 
-        for entry in load_entries(conn, None)? {
+        for entry in load_entries(conn, Scope::All)? {
             index.insert(entry);
         }
 
@@ -144,17 +146,26 @@ impl SearchIndex {
     }
 }
 
-/// Reads entries from the database, optionally narrowed to one provider.
+/// How much of the library to read.
 ///
-/// The narrowing exists for incremental updates: a scan is authoritative for its own source, so
-/// reindexing that source is the whole update.
+/// Narrowing exists for incremental updates: a scan is authoritative for its own source, so
+/// rereading that source is the whole update.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Scope<'a> {
+    All,
+    Source(&'a str),
+    Item(&'a str),
+}
+
+/// Reads entries from the database, with user edits already applied.
 pub(crate) fn load_entries(
     conn: &Connection,
-    source: Option<&str>,
+    scope: Scope<'_>,
 ) -> Result<Vec<IndexEntry>, DbError> {
-    let items = match source {
-        Some(source) => store::load_source(conn, source)?,
-        None => store::load_all(conn)?,
+    let items = match scope {
+        Scope::All => store::load_all(conn)?,
+        Scope::Source(source) => store::load_source(conn, source)?,
+        Scope::Item(stable_id) => store::load_item(conn, stable_id)?,
     };
 
     let mut overrides = load_overrides(conn)?;

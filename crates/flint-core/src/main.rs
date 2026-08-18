@@ -13,7 +13,7 @@ use flint_core::discovery::{self, ProviderRegistry};
 use flint_core::hotkey::HotkeyRegistration;
 use flint_core::ipc::{self, IpcError, ServerConfig};
 use flint_core::paths::AppPaths;
-use flint_core::search::{self, SearchIndex};
+use flint_core::search::{self, SearchIndex, SharedIndex};
 use flint_core::{logging, shutdown};
 use flint_proto::hotkey::Hotkey;
 use tracing::{error, info, warn};
@@ -49,6 +49,7 @@ fn configured_hotkey() -> Hotkey {
 async fn extract_artwork_after_scans(
     mut reports: tokio::sync::broadcast::Receiver<discovery::ScanReport>,
     database: SharedDatabase,
+    index: SharedIndex,
     cache: IconCache,
 ) {
     loop {
@@ -66,16 +67,84 @@ async fn extract_artwork_after_scans(
         }
 
         let database = Arc::clone(&database);
+        let index = Arc::clone(&index);
         let cache = cache.clone();
 
         // Shell icon extraction is blocking and can wait on the shell's own cache, so it does
         // not belong on a runtime worker.
         if let Err(error) = tokio::task::spawn_blocking(move || {
-            discovery::icons::refresh_missing(&database, &cache)
+            if discovery::icons::refresh_missing(&database, &cache) == 0 {
+                return;
+            }
+
+            // The items were indexed before their artwork existed, so the entries now hold a
+            // stale "no icon". Results were usable throughout; this is what makes them
+            // eventually pretty.
+            let db = flint_core::db::lock(&database);
+            if let Err(error) = search::update::refresh_icons(&index, db.connection()) {
+                warn!(%error, "extracted artwork did not reach the index");
+            }
         })
         .await
         {
             error!(%error, "artwork extraction failed");
+        }
+    }
+}
+
+/// Keeps the index in step with what discovery finds.
+///
+/// Only the providers whose scan actually moved something are reindexed, and each is reread on
+/// its own. A pass that changed nothing — the common case on an idle machine — costs one
+/// comparison.
+async fn update_index_after_scans(
+    mut reports: tokio::sync::broadcast::Receiver<discovery::ScanReport>,
+    database: SharedDatabase,
+    index: SharedIndex,
+) {
+    loop {
+        let report = match reports.recv().await {
+            Ok(report) => report,
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(missed)) => {
+                warn!(missed, "index updates fell behind discovery");
+                continue;
+            }
+            Err(tokio::sync::broadcast::error::RecvError::Closed) => return,
+        };
+
+        let changed: Vec<&'static str> = report
+            .outcomes
+            .iter()
+            .filter(|(_, outcome)| match outcome {
+                discovery::ScanOutcome::Succeeded { diff, .. } => !diff.is_empty(),
+                _ => false,
+            })
+            .map(|(id, _)| *id)
+            .collect();
+
+        if changed.is_empty() {
+            continue;
+        }
+
+        let database = Arc::clone(&database);
+        let index = Arc::clone(&index);
+
+        // Reading the library is blocking, and the index write is short enough to belong in
+        // the same closure rather than crossing back to a worker for it.
+        if let Err(error) = tokio::task::spawn_blocking(move || {
+            let db = flint_core::db::lock(&database);
+            for source in changed {
+                if let Err(error) = search::update::reindex_source(&index, db.connection(), source)
+                {
+                    // One source failing to reindex leaves that source stale, not the palette
+                    // broken.
+                    error!(source, %error, "could not reindex a source");
+                }
+            }
+        })
+        .await
+        {
+            error!(%error, "index update failed");
         }
     }
 }
@@ -165,13 +234,19 @@ async fn run(paths: &AppPaths, database: Database) -> ExitCode {
         discovery.clone(),
     );
 
+    tokio::spawn(update_index_after_scans(
+        discovery.subscribe(),
+        Arc::clone(&database),
+        Arc::clone(&index),
+    ));
+
     tokio::spawn(extract_artwork_after_scans(
         discovery.subscribe(),
         Arc::clone(&database),
+        index,
         IconCache::new(&paths.cache_dir()),
     ));
 
-    // Subsystems such as the search index are attached here as they land.
     let result = ipc::serve(ServerConfig::from_env(), context, async {
         let reason = shutdown::wait_for_signal().await;
         info!(%reason, "shutdown requested");

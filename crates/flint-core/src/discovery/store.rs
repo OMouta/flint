@@ -217,6 +217,12 @@ pub fn load_source(conn: &Connection, source: &str) -> Result<Vec<LibraryItem>, 
     load_where(conn, "source = ?1", params![source])
 }
 
+/// Reads one item back, or nothing if it is gone. Returned as a list so callers can treat it
+/// the same as any other read.
+pub fn load_item(conn: &Connection, stable_id: &str) -> Result<Vec<LibraryItem>, DbError> {
+    load_where(conn, "stable_id = ?1", params![stable_id])
+}
+
 fn load_where(
     conn: &Connection,
     predicate: &str,
