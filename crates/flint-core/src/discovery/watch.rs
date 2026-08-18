@@ -225,6 +225,23 @@ impl RegistryWatcher {
             return None;
         }
 
+        // Armed here rather than on the watching thread, so that returning from `spawn` means
+        // watching is genuinely live. Otherwise a change made immediately after startup could
+        // land in the gap before the thread got going and be missed until the backstop pass.
+        // `REG_NOTIFY_THREAD_AGNOSTIC` is what makes arming on one thread and waiting on
+        // another valid.
+        opened.retain(|key| {
+            let armed = key.arm();
+            if !armed {
+                debug!(subkey = %key.subkey, "could not arm a registry watch");
+            }
+            armed
+        });
+
+        if opened.is_empty() {
+            return None;
+        }
+
         let stop = Arc::new(OwnedEvent::create()?);
         let stopped = Arc::new(AtomicBool::new(false));
         let watched = opened.len();
@@ -310,12 +327,8 @@ fn registry_loop(
     stopped: &AtomicBool,
     discovery: &DiscoveryHandle,
 ) {
-    for key in &keys {
-        if !key.arm() {
-            debug!(subkey = %key.subkey, "could not arm a registry watch");
-        }
-    }
-
+    // Every key was armed before this thread started, so the wait is live from the first
+    // iteration.
     // The stop event goes last so a key signal is never starved by it.
     let mut handles: Vec<HANDLE> = keys.iter().map(|key| key.event.0).collect();
     handles.push(stop.0);
