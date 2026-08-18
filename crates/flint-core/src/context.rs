@@ -7,6 +7,7 @@ use flint_proto::hotkey::Hotkey;
 use tokio::sync::broadcast;
 
 use crate::hotkey::{Activation, HotkeyRegistration};
+use crate::search::SharedIndex;
 
 /// Everything the core exposes to its clients.
 #[derive(Debug, Default)]
@@ -14,12 +15,33 @@ pub struct CoreContext {
     /// `None` when registration failed. The palette then has no global shortcut, but every
     /// other feature still works.
     hotkey: Option<HotkeyRegistration>,
+
+    /// Built at startup and updated in place from there. Empty only in tests and before the
+    /// first build.
+    index: SharedIndex,
 }
 
 impl CoreContext {
     #[must_use]
     pub fn new(hotkey: Option<HotkeyRegistration>) -> Self {
-        Self { hotkey }
+        Self {
+            hotkey,
+            index: SharedIndex::default(),
+        }
+    }
+
+    /// Attaches the search index. Separate from [`CoreContext::new`] because the index is built
+    /// from the database, which the hotkey knows nothing about.
+    #[must_use]
+    pub fn with_index(mut self, index: SharedIndex) -> Self {
+        self.index = index;
+        self
+    }
+
+    /// The live search index.
+    #[must_use]
+    pub fn index(&self) -> &SharedIndex {
+        &self.index
     }
 
     /// The registered shortcut, or `None` if there is not one.

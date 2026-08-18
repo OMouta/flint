@@ -11,4 +11,5 @@ pub mod hotkey;
 pub mod ipc;
 pub mod logging;
 pub mod paths;
+pub mod search;
 pub mod shutdown;

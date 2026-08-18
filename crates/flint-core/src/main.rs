@@ -13,6 +13,7 @@ use flint_core::discovery::{self, ProviderRegistry};
 use flint_core::hotkey::HotkeyRegistration;
 use flint_core::ipc::{self, IpcError, ServerConfig};
 use flint_core::paths::AppPaths;
+use flint_core::search::{self, SearchIndex};
 use flint_core::{logging, shutdown};
 use flint_proto::hotkey::Hotkey;
 use tracing::{error, info, warn};
@@ -129,7 +130,23 @@ async fn run(paths: &AppPaths, database: Database) -> ExitCode {
         }
     };
 
-    let context = Arc::new(CoreContext::new(hotkey));
+    // Built once, here, and held for the life of the process. The palette never triggers a
+    // build: by the time a hotkey can arrive, this is already populated and stays current
+    // through incremental updates.
+    let index = search::shared(match SearchIndex::build(database.connection()) {
+        Ok(index) => {
+            info!(entries = index.len(), "search index built");
+            index
+        }
+        Err(error) => {
+            // An empty index means search finds nothing until the first scan repopulates it,
+            // which is a bad session — but a core that refuses to start is a worse one.
+            error!(%error, "the search index could not be built; starting empty");
+            SearchIndex::default()
+        }
+    });
+
+    let context = Arc::new(CoreContext::new(hotkey).with_index(Arc::clone(&index)));
 
     let database = flint_core::db::shared(database);
 

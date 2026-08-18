@@ -206,13 +206,29 @@ fn encode_metadata(metadata: &BTreeMap<String, String>) -> Option<String> {
 /// This is what the in-memory index is built from at startup. Overrides are applied a layer up,
 /// because the index needs to know both what was discovered and what the user changed about it.
 pub fn load_all(conn: &Connection) -> Result<Vec<LibraryItem>, DbError> {
-    let mut statement = conn.prepare(
+    load_where(conn, "1 = 1", params![])
+}
+
+/// Reads back only what one provider found.
+///
+/// A scan is authoritative for its own source, so this is the whole input an incremental
+/// reindex of that source needs.
+pub fn load_source(conn: &Connection, source: &str) -> Result<Vec<LibraryItem>, DbError> {
+    load_where(conn, "source = ?1", params![source])
+}
+
+fn load_where(
+    conn: &Connection,
+    predicate: &str,
+    parameters: impl rusqlite::Params,
+) -> Result<Vec<LibraryItem>, DbError> {
+    let mut statement = conn.prepare(&format!(
         "SELECT stable_id, source, kind, display_name, launch_target, launch_kind,
                 launch_args, working_dir, icon_path, metadata
-         FROM library_items ORDER BY stable_id",
-    )?;
+         FROM library_items WHERE {predicate} ORDER BY stable_id"
+    ))?;
 
-    let rows = statement.query_map([], |row| {
+    let rows = statement.query_map(parameters, |row| {
         Ok(StoredRow {
             stable_id: row.get(0)?,
             source: row.get(1)?,

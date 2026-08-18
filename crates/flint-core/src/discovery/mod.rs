@@ -157,6 +157,19 @@ pub fn default_providers() -> Vec<Box<dyn Provider>> {
     ]
 }
 
+/// The human-readable name for a provider id, or `None` for a source this build does not ship.
+///
+/// A row can outlive the provider that wrote it — an old profile, a build that dropped a
+/// launcher — and such an item must still be findable, so callers fall back to the id rather
+/// than hiding it.
+#[must_use]
+pub fn source_display_name(id: &str) -> Option<&'static str> {
+    default_providers()
+        .iter()
+        .find(|provider| provider.id() == id)
+        .map(|provider| provider.display_name())
+}
+
 #[cfg(test)]
 #[allow(clippy::expect_used, reason = "a panic is the failure signal in tests")]
 mod tests {
