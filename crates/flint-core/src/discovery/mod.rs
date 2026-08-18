@@ -10,10 +10,12 @@
 //! `spawn_blocking` handles that honestly; making the trait async would add lifetimes and
 //! boxing to solve a problem this code does not have.
 
+pub mod appx;
 pub mod installed_apps;
 pub mod schedule;
 pub mod start_menu;
 pub mod store;
+pub mod xbox;
 
 mod util;
 
@@ -119,6 +121,8 @@ pub fn default_providers() -> Vec<Box<dyn Provider>> {
     vec![
         Box::new(start_menu::StartMenuProvider::new()),
         Box::new(installed_apps::InstalledAppsProvider::new()),
+        Box::new(appx::AppxProvider::new()),
+        Box::new(xbox::XboxProvider::new()),
     ]
 }
 
