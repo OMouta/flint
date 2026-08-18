@@ -126,7 +126,7 @@ impl Provider for SteamProvider {
                     continue;
                 }
 
-                match read_manifest(&path) {
+                match read_manifest(&path, &install_dir) {
                     Ok(Some(item)) => items.push(item),
                     Ok(None) => {}
                     // One unreadable manifest must not hide the other forty games (spec §32).
@@ -190,8 +190,27 @@ fn normalize(path: &Path) -> String {
         .to_ascii_lowercase()
 }
 
+/// Artwork Steam has already downloaded for an app, if any (spec §15.5).
+///
+/// A `steam://` item has no local file to extract an icon from, so without this every Steam game
+/// would be iconless. Steam's own client caches this artwork under `appcache/librarycache`, so
+/// pointing at it costs nothing and gives the palette the image the user recognizes.
+///
+/// Preference order is most-to-least recognizable: the vertical capsule is what the Steam
+/// library grid shows, the header is the horizontal banner, and the logo is a transparent
+/// wordmark that only reads well over a background.
+fn library_artwork(steam_dir: &Path, app_id: &str) -> Option<String> {
+    let dir = steam_dir.join("appcache").join("librarycache").join(app_id);
+
+    ["library_600x900.jpg", "header.jpg", "logo.png"]
+        .into_iter()
+        .map(|name| dir.join(name))
+        .find(|path| path.is_file())
+        .and_then(|path| path.to_str().map(str::to_owned))
+}
+
 /// Reads one `appmanifest_*.acf`, or `None` if it is not something to surface.
-fn read_manifest(path: &Path) -> Result<Option<LibraryItem>, DiscoveryError> {
+fn read_manifest(path: &Path, steam_dir: &Path) -> Result<Option<LibraryItem>, DiscoveryError> {
     let text = std::fs::read_to_string(path).map_err(|error| DiscoveryError::io(path, error))?;
     let document =
         vdf::parse(&text).map_err(|error| DiscoveryError::malformed(path, error.to_string()))?;
@@ -232,6 +251,10 @@ fn read_manifest(path: &Path) -> Result<Option<LibraryItem>, DiscoveryError> {
         },
     )
     .with_metadata("app_id", app_id);
+
+    if let Some(artwork) = library_artwork(steam_dir, app_id) {
+        item.icon_path = Some(artwork);
+    }
 
     // The install directory is relative to the library's `common` folder. Recording the resolved
     // path gives "open installation folder" (T052) and artwork extraction somewhere to start.
@@ -464,6 +487,44 @@ mod tests {
         let items = fixture.discover().expect("discovery should succeed");
 
         assert_eq!(items.len(), 1, "the same library was scanned twice");
+    }
+
+    /// A `steam://` item has no file to extract an icon from, so Steam's own cached artwork is
+    /// the only thing standing between the library and a wall of blank rows (spec §15.5).
+    #[test]
+    fn steams_own_cached_artwork_is_used_when_it_is_there() {
+        let fixture = Fixture::new("artwork");
+        let root = fixture.root.clone();
+        fixture.manifest(&root, "730", &installed_manifest("730", "Counter-Strike 2"));
+
+        let cache = root.join("appcache").join("librarycache").join("730");
+        std::fs::create_dir_all(&cache).expect("cache should be creatable");
+        std::fs::write(cache.join("library_600x900.jpg"), b"").expect("artwork should be writable");
+
+        let items = fixture.discover().expect("should succeed");
+
+        assert!(
+            items[0]
+                .icon_path
+                .as_deref()
+                .is_some_and(|path| path.ends_with("library_600x900.jpg"))
+        );
+    }
+
+    #[test]
+    fn a_game_with_no_cached_artwork_is_still_reported() {
+        let fixture = Fixture::new("no-artwork");
+        let root = fixture.root.clone();
+        fixture.manifest(&root, "730", &installed_manifest("730", "Counter-Strike 2"));
+
+        let items = fixture.discover().expect("should succeed");
+
+        assert_eq!(
+            items.len(),
+            1,
+            "§32: missing artwork must not hide the game"
+        );
+        assert_eq!(items[0].icon_path, None);
     }
 
     #[test]

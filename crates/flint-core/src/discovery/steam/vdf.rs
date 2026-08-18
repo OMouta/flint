@@ -60,11 +60,6 @@ impl Block {
             .iter()
             .map(|(key, value)| (key.as_str(), value))
     }
-
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
-    }
 }
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]

@@ -12,13 +12,6 @@ use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_3
 
 use super::DiscoveryError;
 
-/// Opens a 64-bit-view key under `HKLM`, or `None` if it does not exist.
-pub fn hklm(subkey: &str) -> Option<RegKey> {
-    RegKey::predef(HKEY_LOCAL_MACHINE)
-        .open_subkey_with_flags(subkey, KEY_READ)
-        .ok()
-}
-
 /// Opens a key under `HKLM` through the 32-bit registry view.
 ///
 /// Most launchers are 32-bit installers, so their keys land under `WOW6432Node`. Asking for the

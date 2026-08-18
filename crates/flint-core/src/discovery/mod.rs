@@ -15,6 +15,7 @@ pub mod battle_net;
 pub mod ea;
 pub mod epic;
 pub mod gog;
+pub mod icons;
 pub mod installed_apps;
 pub mod riot;
 pub mod rockstar;
@@ -30,6 +31,7 @@ mod util;
 use std::io;
 
 pub use flint_proto::library::{ItemKind, LaunchTarget, LibraryItem};
+pub use schedule::spawn as spawn_scheduler;
 pub use schedule::{
     DiscoveryHandle, ProviderRegistry, ProviderStatus, ScanOutcome, ScanReason, ScanReport,
 };

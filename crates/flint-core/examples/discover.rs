@@ -32,9 +32,10 @@ fn main() {
                 );
                 for item in items.iter().take(200) {
                     println!(
-                        "  {:<45} {:<12} {}",
+                        "  {:<45} {:<12} {:<4} {}",
                         item.display_name,
                         item.kind.as_str(),
+                        if item.icon_path.is_some() { "art" } else { "" },
                         item.launch.target()
                     );
                 }
